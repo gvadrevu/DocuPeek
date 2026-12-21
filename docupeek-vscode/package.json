@@ -1,0 +1,119 @@
+{
+  "name": "docupeek",
+  "displayName": "DocuPeek — Universal Document Viewer",
+  "description": "Preview Markdown (.md), PDF (.pdf), Excel/CSV (.xlsx, .xls, .csv), Word (.docx), and PowerPoint (.pptx) files in a rich, interactive, 100% offline tab.",
+  "version": "1.0.0",
+  "publisher": "your-publisher-id",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-username/docupeek-vscode.git"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Visualization"
+  ],
+  "keywords": [
+    "preview",
+    "markdown",
+    "pdf",
+    "excel",
+    "xlsx",
+    "csv",
+    "word",
+    "docx",
+    "powerpoint",
+    "pptx",
+    "viewer"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "scripts": {
+    "build": "node esbuild.config.mjs",
+    "watch": "node esbuild.config.mjs --watch",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.webview.json --noEmit",
+    "package": "npm run typecheck && npm run build && vsce package --no-dependencies"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "docupeek.openPreview",
+        "title": "Open in DocuPeek",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "docupeek.openRaw",
+        "title": "Open Raw Source",
+        "icon": "$(code)"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "docupeek.openPreview",
+          "when": "resourceExtname =~ /\\.(md|markdown|pdf|xlsx|xls|csv|docx|pptx)$/i",
+          "group": "navigation@1"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "docupeek.openPreview",
+          "when": "resourceExtname =~ /\\.(md|markdown)$/i && activeCustomEditorId != 'docupeek.markdownPreview'",
+          "group": "navigation"
+        },
+        {
+          "command": "docupeek.openRaw",
+          "when": "activeCustomEditorId == 'docupeek.markdownPreview'",
+          "group": "navigation"
+        }
+      ]
+    },
+    "customEditors": [
+      {
+        "viewType": "docupeek.binaryPreview",
+        "displayName": "DocuPeek Document Preview",
+        "priority": "default",
+        "selector": [
+          { "filenamePattern": "*.pdf" },
+          { "filenamePattern": "*.xlsx" },
+          { "filenamePattern": "*.xls" },
+          { "filenamePattern": "*.csv" },
+          { "filenamePattern": "*.docx" },
+          { "filenamePattern": "*.pptx" }
+        ]
+      },
+      {
+        "viewType": "docupeek.markdownPreview",
+        "displayName": "DocuPeek Markdown Preview",
+        "priority": "option",
+        "selector": [
+          { "filenamePattern": "*.md" },
+          { "filenamePattern": "*.markdown" }
+        ]
+      }
+    ]
+  },
+  "dependencies": {
+    "docx-preview": "^0.3.3",
+    "dompurify": "^3.2.4",
+    "highlight.js": "^11.11.1",
+    "jszip": "^3.10.1",
+    "katex": "^0.16.21",
+    "markdown-it": "^14.1.0",
+    "mermaid": "^11.4.1",
+    "pdfjs-dist": "^4.10.38",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@types/dompurify": "^3.2.0",
+    "@types/katex": "^0.16.7",
+    "@types/markdown-it": "^14.1.2",
+    "@types/node": "^22.10.0",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^3.2.2",
+    "esbuild": "^0.24.2",
+    "typescript": "^5.7.3"
+  }
+}
