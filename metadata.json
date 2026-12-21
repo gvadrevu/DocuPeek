@@ -1,6 +1,0 @@
-{
-  "name": "DocuPeek — VS Code Extension Workbench",
-  "description": "Production-ready DocuPeek VS Code extension codebase and interactive workbench for offline .md, .pdf, .xlsx, .xls, .csv, .docx, and .pptx previews.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

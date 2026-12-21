@@ -6,10 +6,6 @@ Preview **Markdown (`.md`)**, **PDF (`.pdf`)**, **Excel / Spreadsheets (`.xlsx`,
 ![Open VSX](https://img.shields.io/badge/Open%20VSX-Antigravity%20Ready-A60EE5)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
 
-<!-- Add a screenshot or GIF once recorded:
-![DocuPeek Demo](./assets/demo.gif)
--->
-
 ---
 
 ## Supported Formats
@@ -47,7 +43,7 @@ Preview **Markdown (`.md`)**, **PDF (`.pdf`)**, **Excel / Spreadsheets (`.xlsx`,
 3. Click **Install**.
 
 ### Manual Installation via `.vsix`
-1. Download the latest `docupeek-x.y.z.vsix` from the [GitHub Releases](https://github.com/gvadrevu/previewdocs/releases) page.
+1. Download the latest `docupeek-x.y.z.vsix` from the [GitHub Releases](https://github.com/gvadrevu/DocuPeek/releases) page.
 2. In VS Code or Antigravity, open the Extensions view, click **`...`** (top-right) → **Install from VSIX...**, and select the downloaded file.
 3. Or install from the terminal:
    ```bash
@@ -59,8 +55,8 @@ Preview **Markdown (`.md`)**, **PDF (`.pdf`)**, **Excel / Spreadsheets (`.xlsx`,
 ## Usage
 
 - **Single-Click Preview:** Click any `.pdf`, `.xlsx`, `.xls`, `.csv`, `.docx`, or `.pptx` file in the Explorer to open it directly in a rich preview tab.
-- **Markdown Preview:** Right-click any `.md` file in the Explorer and select **Open in DocuPeek Preview**, or choose **Open With... → DocuPeek Markdown Preview**.
-- **Switch Back to Raw Source:** Click the **Open Raw Source** action in the toolbar (or right-click → **Open With... → Text Editor**).
+- **Markdown Preview:** Right-click any `.md` file in the Explorer and select **Open in DocuPeek**, or choose **Open With... → DocuPeek Markdown Preview**.
+- **Switch Back to Raw Source:** Click the **Raw** button in the toolbar, or right-click → **Open With... → Text Editor**.
 - **Keyboard Shortcuts (PowerPoint):** Use `←` and `→` arrow keys to move between slides.
 
 ---
@@ -74,7 +70,7 @@ Preview **Markdown (`.md`)**, **PDF (`.pdf`)**, **Excel / Spreadsheets (`.xlsx`,
 ### Setup & Run
 ```bash
 git clone https://github.com/gvadrevu/DocuPeek.git
-cd DocuPeek
+cd DocuPeek/docupeek-vscode
 npm install
 npm run build
 ```
@@ -85,7 +81,7 @@ Press **`F5`** inside VS Code to launch an **Extension Development Host** window
 ```bash
 npm run watch    # Rebuild automatically on file changes
 npm run build    # Production build
-npm run package  # Generate a distributable .vsix file
+npm run package  # Typecheck, build, and generate a distributable .vsix file
 ```
 
 ---
@@ -93,19 +89,27 @@ npm run package  # Generate a distributable .vsix file
 ## Project Structure
 
 ```text
-├── esbuild.config.mjs                 # Bundles extension host & webview
-├── package.json                       # Extension manifest & customEditors
+docupeek-vscode/
+├── esbuild.config.mjs                  # Bundles extension host & webview; copies static assets
+├── package.json                        # Extension manifest & customEditors
 └── src/
-    ├── extension.ts                   # Activation & command registration
+    ├── extension.ts                    # Activation, command registration
+    ├── types/
+    │   └── messages.ts                 # Shared host ↔ webview message types
     ├── providers/
-    │   ├── DocumentPreviewProvider.ts # Binary viewer (.pdf, .xlsx, .docx, .pptx)
-    │   └── MarkdownPreviewProvider.ts # Live-synced Markdown viewer
+    │   ├── DocuPeekProvider.ts         # Binary viewer (.pdf, .xlsx, .xls, .csv, .docx, .pptx)
+    │   └── MarkdownProvider.ts         # Live-synced Markdown viewer
     ├── utils/
-    │   └── webviewHtml.ts             # Nonce-based CSP webview template
+    │   └── webviewHtml.ts              # Nonce-based CSP webview template & helpers
     └── webview/
-        ├── main.ts                    # Webview message router & toolbar
-        ├── styles.css                 # Theme-aware styles
-        └── renderers/                 # Format-specific rendering modules
+        ├── main.ts                     # Webview message router & toolbar
+        ├── styles.css                  # Theme-aware styles
+        └── renderers/                  # Format-specific rendering modules
+            ├── pdfRenderer.ts
+            ├── excelRenderer.ts
+            ├── docxRenderer.ts
+            ├── pptxRenderer.ts
+            └── markdownRenderer.ts
 ```
 
 ---
@@ -131,4 +135,4 @@ Contributions are welcome! Feel free to open an [issue](https://github.com/gvadr
 
 ## License
 
-Released under the [MIT License](./LICENSE).
+Released under the [MIT License](./docupeek-vscode/LICENSE).
