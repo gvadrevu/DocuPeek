@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./docupeek-vscode/assets/icon.png" alt="DocuPeek Logo" width="96" height="96" />
+</p>
+
 # DocuPeek — Universal Document Viewer for VS Code & Antigravity
 
 Preview **Markdown (`.md`)**, **PDF (`.pdf`)**, **Excel / Spreadsheets (`.xlsx`, `.xls`, `.csv`)**, **Word (`.docx`)**, and **PowerPoint (`.pptx`)** files directly inside your editor in a fast, interactive, theme-aware tab—no external apps or cloud uploads required.
@@ -34,12 +38,12 @@ Preview **Markdown (`.md`)**, **PDF (`.pdf`)**, **Excel / Spreadsheets (`.xlsx`,
 
 ### From VS Code Marketplace
 1. Open **VS Code** → Extensions (`Ctrl+Shift+X` / `Cmd+Shift+X`).
-2. Search for **`DocuPeek`**.
+2. Search for **`DocuPeek`** (publisher: `gvadrevu`).
 3. Click **Install**.
 
 ### From Open VSX (Antigravity, Cursor, Windsurf, VSCodium)
 1. Open **Antigravity** → Extensions (`Ctrl+Shift+X` / `Cmd+Shift+X`).
-2. Search for **`DocuPeek`**.
+2. Search for **`DocuPeek`** (publisher: `gvadrevu`).
 3. Click **Install**.
 
 ### Manual Installation via `.vsix`
@@ -90,6 +94,8 @@ npm run package  # Typecheck, build, and generate a distributable .vsix file
 
 ```text
 docupeek-vscode/
+├── assets/
+│   └── icon.png                        # 256×256 extension icon
 ├── esbuild.config.mjs                  # Bundles extension host & webview; copies static assets
 ├── package.json                        # Extension manifest & customEditors
 └── src/
@@ -133,6 +139,7 @@ Contributions are welcome! Feel free to open an [issue](https://github.com/gvadr
 
 ---
 
-## License
+## Author & License
 
-Released under the [MIT License](./docupeek-vscode/LICENSE).
+Created by **Gopal Vadrevu** ([@gvadrevu](https://github.com/gvadrevu)).  
+Released under the [MIT License](./LICENSE).

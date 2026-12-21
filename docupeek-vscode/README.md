@@ -1,43 +1,61 @@
-# DocuPeek — Universal Document Viewer
+<p align="center">
+  <img src="https://raw.githubusercontent.com/gvadrevu/DocuPeek/main/docupeek-vscode/assets/icon.png" alt="DocuPeek Logo" width="96" height="96" />
+</p>
 
-Preview **Markdown (`.md`, `.markdown`)**, **PDF (`.pdf`)**, **Excel / CSV (`.xlsx`, `.xls`, `.csv`)**, **Word (`.docx`)**, and **PowerPoint (`.pptx`)** files in a rich, interactive, **100% offline** tab inside VS Code and Antigravity.
+# DocuPeek — Universal Document Viewer for VS Code & Antigravity
 
-## Features
+Preview **Markdown (`.md`)**, **PDF (`.pdf`)**, **Excel / Spreadsheets (`.xlsx`, `.xls`, `.csv`)**, **Word (`.docx`)**, and **PowerPoint (`.pptx`)** files directly inside your editor in a fast, interactive, theme-aware tab—no external apps or cloud uploads required.
 
-- **Markdown:** `markdown-it` + `highlight.js` + `mermaid` diagrams + `katex` math + collapsible TOC sidebar + copy-code buttons + `DOMPurify` sanitization + debounced live edit sync.
-- **PDF:** `pdfjs-dist` with locally bundled worker, canvas + selectable text layer, page navigation, thumbnail sidebar, zoom (`-`, `+`, Fit Width, Fit Page), in-document search (`Ctrl/Cmd+F`), and URI streaming for PDFs >5 MB.
-- **Excel / CSV:** SheetJS (`xlsx`) with multi-sheet tabs, sticky headers & row numbers, sortable columns, live search/filter bar, cell formula/value inspection bar, virtualized scrolling, and CSV export.
-- **Word (`.docx`):** `docx-preview` paper-page layout preserving tables, images, headers/footers, and page breaks, zoom controls, print, and HTML export.
-- **PowerPoint (`.pptx`):** `jszip` + XML slide parser with thumbnail strip, Previous/Next controls, arrow-key navigation (`←`/`→`), slide counter, speaker notes drawer, and fullscreen presentation mode.
+![VS Code Version](https://img.shields.io/badge/VS%20Code-%5E1.90.0-007ACC?logo=visualstudiocode)
+![Open VSX](https://img.shields.io/badge/Open%20VSX-Antigravity%20Ready-A60EE5)
+![License](https://img.shields.io/badge/License-MIT-green.svg)
 
-## Local Development & Debugging (F5)
+---
 
-```bash
-cd docupeek-vscode
-npm install
-npm run typecheck
-npm run build
-```
+## Supported Formats
 
-Open `docupeek-vscode/` in VS Code and press **`F5`** to launch the Extension Development Host.
+| Format | Extensions | Key Capabilities |
+| :--- | :--- | :--- |
+| **Markdown** | `.md`, `.markdown` | Formatted typography, syntax-highlighted code blocks with copy button, Mermaid diagrams, KaTeX math, live edit sync, collapsible Table of Contents |
+| **PDF** | `.pdf` | Crisp canvas + selectable text layer, zoom (`-` / `+` / Fit), page navigation, thumbnail sidebar, in-document search, streaming support for large files |
+| **Spreadsheets** | `.xlsx`, `.xls`, `.csv` | Multi-sheet tabs, sticky headers & row numbers, sortable columns, live search/filter bar, cell value inspection, CSV export |
+| **Word** | `.docx` | Faithful layout rendering with tables, images, headers/footers, and page breaks inside a styled page stage, zoom controls |
+| **PowerPoint** | `.pptx` | Slide stage with thumbnail strip, Previous/Next controls, keyboard navigation (`←` / `→`), speaker notes drawer, fullscreen presentation mode |
 
-## Watch Mode & Packaging (.vsix)
+---
 
-```bash
-npm run watch    # Rebuild host and webview bundles automatically
-npm run package  # Typecheck, build, and output docupeek-1.0.0.vsix
-```
+## Highlights
 
-Install the generated `.vsix` in VS Code or Antigravity via **Extensions → `...` → Install from VSIX...** or:
+- **100% Local & Offline:** All parsing and rendering happen inside the editor webview. Your documents never leave your machine.
+- **Theme-Aware UI:** Automatically adapts to Dark, Light, and High Contrast editor themes.
+- **Live Reload:** Updates automatically when files change on disk (and live-syncs as you edit `.md` files).
+- **Remote Workspace Ready:** Reads files via the editor's virtual filesystem API, so it works on local folders, SSH, WSL, and Codespaces.
+- **Strict Security:** Nonce-based Content Security Policy, restricted local resource roots, and HTML sanitization (`DOMPurify`) protect against malicious documents.
 
-```bash
-code --install-extension docupeek-1.0.0.vsix
-```
+---
 
-## Security & Compatibility
+## Usage
 
-- Uses `vscode.workspace.fs` everywhere (local, SSH, WSL, Codespaces).
-- Nonce-based Content Security Policy with restricted `localResourceRoots`.
-- Explicit `ready` handshake before transmitting file payloads.
-- Validates external links (`http:`, `https:`, `mailto:`) before calling `vscode.env.openExternal`.
-- Matches Light, Dark, and High Contrast VS Code themes via `--vscode-*` CSS variables.
+- **Single-Click Preview:** Click any `.pdf`, `.xlsx`, `.xls`, `.csv`, `.docx`, or `.pptx` file in the Explorer to open it directly in a rich preview tab.
+- **Markdown Preview:** Right-click any `.md` file in the Explorer and select **Open in DocuPeek**, or choose **Open With... → DocuPeek Markdown Preview**.
+- **Switch Back to Raw Source:** Click the **Raw** button in the toolbar, or right-click → **Open With... → Text Editor**.
+- **Keyboard Shortcuts (PowerPoint):** Use `←` and `→` arrow keys to move between slides.
+
+---
+
+## Known Limitations & Troubleshooting
+
+- **Very large `.pptx` or complex SmartArt/animations:** Pure client-side parsing covers text, tables, shapes, images, and speaker notes accurately; complex Office animations and SmartArt may render statically.
+- **Password-protected files:** Encrypted PDFs and Office documents must be unlocked before previewing.
+- **Blank preview after updating:** Reload the editor window (`Ctrl+Shift+P` / `Cmd+Shift+P` → `Developer: Reload Window`).
+
+---
+
+## Source & Contributing
+
+DocuPeek is open source! Report bugs, request features, or contribute at [github.com/gvadrevu/DocuPeek](https://github.com/gvadrevu/DocuPeek).
+
+## Author & License
+
+Created by **Gopal Vadrevu** ([@gvadrevu](https://github.com/gvadrevu)).  
+Released under the [MIT License](https://github.com/gvadrevu/DocuPeek/blob/main/LICENSE).

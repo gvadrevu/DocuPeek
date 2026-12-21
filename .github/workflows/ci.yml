@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-verify:
+    name: Typecheck, Build & Package
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: docupeek-vscode
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: docupeek-vscode/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck (host & webview)
+        run: npm run typecheck
+
+      - name: Build production bundles
+        run: npm run build
+
+      - name: Package test VSIX
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          npx @vscode/vsce package --no-dependencies --out "docupeek-${VERSION}.vsix"
+          echo "VSIX_FILE=docupeek-${VERSION}.vsix" >> "$GITHUB_ENV"
+
+      - name: Upload VSIX artifact for testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: docupeek-pr-vsix
+          path: docupeek-vscode/${{ env.VSIX_FILE }}
+          retention-days: 14

@@ -3,12 +3,26 @@
   "displayName": "DocuPeek — Universal Document Viewer",
   "description": "Preview Markdown (.md), PDF (.pdf), Excel/CSV (.xlsx, .xls, .csv), Word (.docx), and PowerPoint (.pptx) files in a rich, interactive, 100% offline tab.",
   "version": "1.0.0",
-  "publisher": "your-publisher-id",
+  "publisher": "gvadrevu",
+  "author": {
+    "name": "Gopal Vadrevu",
+    "url": "https://github.com/gvadrevu"
+  },
+  "icon": "assets/icon.png",
+  "galleryBanner": {
+    "color": "#0F172A",
+    "theme": "dark"
+  },
   "license": "MIT",
+  "homepage": "https://github.com/gvadrevu/DocuPeek#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/your-username/docupeek-vscode.git"
+    "url": "https://github.com/gvadrevu/DocuPeek.git"
   },
+  "bugs": {
+    "url": "https://github.com/gvadrevu/DocuPeek/issues"
+  },
+  "qna": "marketplace",
   "engines": {
     "vscode": "^1.90.0"
   },

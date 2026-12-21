@@ -4,8 +4,10 @@ src/**
 node_modules/**
 *.ts
 !dist/**
+!assets/**
 tsconfig.json
 tsconfig.webview.json
 esbuild.config.mjs
 .gitignore
 **/*.map
+*.vsix
