@@ -19,7 +19,7 @@
     "type": "git",
     "url": "https://github.com/gvadrevu/DocuPeek.git"
   },
-  "bugs": {
+   "bugs": {
     "url": "https://github.com/gvadrevu/DocuPeek/issues"
   },
   "qna": "marketplace",
@@ -90,12 +90,24 @@
         "displayName": "DocuPeek Document Preview",
         "priority": "default",
         "selector": [
-          { "filenamePattern": "*.pdf" },
-          { "filenamePattern": "*.xlsx" },
-          { "filenamePattern": "*.xls" },
-          { "filenamePattern": "*.csv" },
-          { "filenamePattern": "*.docx" },
-          { "filenamePattern": "*.pptx" }
+          {
+            "filenamePattern": "*.pdf"
+          },
+          {
+            "filenamePattern": "*.xlsx"
+          },
+          {
+            "filenamePattern": "*.xls"
+          },
+          {
+            "filenamePattern": "*.csv"
+          },
+          {
+            "filenamePattern": "*.docx"
+          },
+          {
+            "filenamePattern": "*.pptx"
+          }
         ]
       },
       {
@@ -103,8 +115,12 @@
         "displayName": "DocuPeek Markdown Preview",
         "priority": "option",
         "selector": [
-          { "filenamePattern": "*.md" },
-          { "filenamePattern": "*.markdown" }
+          {
+            "filenamePattern": "*.md"
+          },
+          {
+            "filenamePattern": "*.markdown"
+          }
         ]
       }
     ]
@@ -114,9 +130,9 @@
     "dompurify": "^3.2.4",
     "highlight.js": "^11.11.1",
     "jszip": "^3.10.1",
-    "katex": "^0.16.21",
+    "katex": "^0.19.1",
     "markdown-it": "^14.1.0",
-    "mermaid": "^11.4.1",
+    "mermaid": "^13.0.0",
     "pdfjs-dist": "^4.10.38",
     "xlsx": "^0.18.5"
   },
@@ -127,7 +143,7 @@
     "@types/node": "^22.10.0",
     "@types/vscode": "^1.90.0",
     "@vscode/vsce": "^3.2.2",
-    "esbuild": "^0.24.2",
+    "esbuild": "^0.25.12",
     "typescript": "^5.7.3"
   }
 }
