@@ -2,7 +2,7 @@
   "name": "docupeek",
   "displayName": "DocuPeek — Universal Document Viewer",
   "description": "Preview Markdown (.md), PDF (.pdf), Excel/CSV (.xlsx, .xls, .csv), Word (.docx), and PowerPoint (.pptx) files in a rich, interactive, 100% offline tab.",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "publisher": "gvadrevu",
   "author": {
     "name": "Gopal Vadrevu",
