@@ -16,18 +16,20 @@ Preview **Markdown (`.md`)**, **PDF (`.pdf`)**, **Excel / Spreadsheets (`.xlsx`,
 
 | Format | Extensions | Key Capabilities |
 | :--- | :--- | :--- |
-| **Markdown** | `.md`, `.markdown` | Formatted typography, syntax-highlighted code blocks with copy button, Mermaid diagrams, KaTeX math, live edit sync, collapsible Table of Contents |
-| **PDF** | `.pdf` | Crisp canvas + selectable text layer, zoom (`-` / `+` / Fit), page navigation, thumbnail sidebar, in-document search, streaming support for large files |
-| **Spreadsheets** | `.xlsx`, `.xls`, `.csv` | Multi-sheet tabs, sticky headers & row numbers, sortable columns, live search/filter bar, cell value inspection, CSV export |
-| **Word** | `.docx` | Faithful layout rendering with tables, images, headers/footers, and page breaks inside a styled page stage, zoom controls |
-| **PowerPoint** | `.pptx` | Slide stage with thumbnail strip, Previous/Next controls, keyboard navigation (`←` / `→`), speaker notes drawer, fullscreen presentation mode |
+| **Markdown** | `.md`, `.markdown` | Word-style paper view (or dark sheet), inline split editor with live preview & `Save`/`Ctrl+S`, callouts, task lists, Mermaid 13 diagrams (Source toggle & Copy SVG), KaTeX math, collapsible Outline, print |
+| **PDF** | `.pdf` | Lazy `IntersectionObserver` page & thumbnail rendering, crisp canvas + selectable text layer, zoom (`-` / `+` / Fit), page navigation, on-demand `Ctrl/Cmd+F` search, >5 MB URI streaming |
+| **Spreadsheets** | `.xlsx`, `.xls`, `.csv` | Multi-sheet tabs, editable formula bar & double-click inline cell editing, `Save`/`Ctrl+S` write-back, sticky headers & row numbers, sortable columns, live search/filter bar, virtual scrolling, CSV export |
+| **Word** | `.docx` | Faithful layout rendering with tables, images, headers/footers, and page breaks inside a styled page stage, zoom controls, print & HTML export |
+| **PowerPoint** | `.pptx` | Theme colors & luminance tints, layout/master backgrounds, gradients, borders, shapes, rotation, bullets/lists, thumbnail strip, keyboard navigation (`←` / `→`), speaker notes drawer, fullscreen presentation mode |
 
 ---
 
 ## Highlights
 
 - **100% Local & Offline:** All parsing and rendering happen inside the editor webview. Your documents never leave your machine.
-- **Theme-Aware UI:** Automatically adapts to Dark, Light, and High Contrast editor themes.
+- **Fast Lazy Loading:** Large PDFs render visible pages and thumbnails on demand via `IntersectionObserver`, cancelling stale renders when zooming.
+- **Inline Editing:** Edit Markdown (split live preview) and Excel/CSV cells (double-click or formula bar) right inside DocuPeek and save back with **`Save *`** or **`Ctrl/Cmd+S`**.
+- **Theme-Aware UI:** Automatically adapts to Dark, Light, and High Contrast editor themes (with a toggleable crisp white paper page for Markdown).
 - **Live Reload:** Updates automatically when files change on disk (and live-syncs as you edit `.md` files).
 - **Remote Workspace Ready:** Reads files via the editor's virtual filesystem API, so it works on local folders, SSH, WSL, and Codespaces.
 - **Strict Security:** Nonce-based Content Security Policy, restricted local resource roots, and HTML sanitization (`DOMPurify`) protect against malicious documents.
@@ -59,9 +61,10 @@ Preview **Markdown (`.md`)**, **PDF (`.pdf`)**, **Excel / Spreadsheets (`.xlsx`,
 ## Usage
 
 - **Single-Click Preview:** Click any `.pdf`, `.xlsx`, `.xls`, `.csv`, `.docx`, or `.pptx` file in the Explorer to open it directly in a rich preview tab.
-- **Markdown Preview:** Right-click any `.md` file in the Explorer and select **Open in DocuPeek**, or choose **Open With... → DocuPeek Markdown Preview**.
-- **Switch Back to Raw Source:** Click the **Raw** button in the toolbar, or right-click → **Open With... → Text Editor**.
-- **Keyboard Shortcuts (PowerPoint):** Use `←` and `→` arrow keys to move between slides.
+- **Markdown Preview & Split Edit:** Right-click any `.md` file in the Explorer and select **Open in DocuPeek** (or **Open With... → DocuPeek Markdown Preview**). Click **Edit** in the toolbar to open the side-by-side editor and save with **Save \*** or `Ctrl/Cmd+S`.
+- **Spreadsheet Inline Editing:** Click any cell to edit it in the formula bar, or double-click a cell to edit inline. Save changes back to the `.xlsx`, `.xls`, or `.csv` file with **Save \*** or `Ctrl/Cmd+S`.
+- **Switch Back to Raw Source:** Click the **Raw** / **Edit Raw** button in the toolbar, or right-click → **Open With... → Text Editor**.
+- **Keyboard Shortcuts:** Use `←` / `→` to navigate PowerPoint slides, `Ctrl/Cmd+F` to search inside PDFs, and `Ctrl/Cmd+S` to save inline edits.
 
 ---
 
@@ -87,6 +90,12 @@ npm run watch    # Rebuild automatically on file changes
 npm run build    # Production build
 npm run package  # Typecheck, build, and generate a distributable .vsix file
 ```
+
+### Releasing a New Version
+Both the VS Code Marketplace and Open VSX require a higher version number on every publish.
+
+- **Via Git tag:** Bump the version with `npm run bump:patch` (or `bump:minor` / `bump:major`) inside `docupeek-vscode/`, commit `package.json` and `package-lock.json`, then tag and push (e.g. `git tag v1.0.1 && git push origin main v1.0.1`).
+- **Via GitHub Actions UI:** Run **Release & Publish**, uncheck `dry_run`, and leave `version_bump` set to `patch` (or `minor` / `major`). The workflow skips already-published versions cleanly and commits the bumped version and tag back after publishing succeeds.
 
 ---
 
