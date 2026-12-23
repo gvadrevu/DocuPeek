@@ -1,0 +1,6 @@
+{
+  "name": "DocuPeek — VS Code Extension Workbench",
+  "description": "Interactive source explorer, architecture overview, and CI/CD publishing guide for the DocuPeek VS Code & Antigravity extension.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
