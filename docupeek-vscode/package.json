@@ -2,7 +2,7 @@
   "name": "docupeek",
   "displayName": "DocuPeek — Universal Document Viewer",
   "description": "Preview Markdown (.md), PDF (.pdf), Excel/CSV (.xlsx, .xls, .csv), Word (.docx), and PowerPoint (.pptx) files in a rich, interactive, 100% offline tab.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "publisher": "gvadrevu",
   "author": {
     "name": "Gopal Vadrevu",
@@ -48,7 +48,10 @@
     "build": "node esbuild.config.mjs",
     "watch": "node esbuild.config.mjs --watch",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.webview.json --noEmit",
-    "package": "npm run typecheck && npm run build && vsce package --no-dependencies"
+    "package": "npm run typecheck && npm run build && vsce package --no-dependencies",
+    "bump:patch": "npm version patch --no-git-tag-version",
+    "bump:minor": "npm version minor --no-git-tag-version",
+    "bump:major": "npm version major --no-git-tag-version"
   },
   "contributes": {
     "commands": [

@@ -77,9 +77,9 @@ export function PublishView() {
           />
 
           <CommandBlock
-            title="04. Release via Version Tag"
-            description="Triggers .github/workflows/publish.yml to verify tag matches package.json, package docupeek-1.0.0.vsix once, publish to VS Code & Antigravity, and attach the VSIX to a GitHub Release."
-            command={`git tag v1.0.0\ngit push origin v1.0.0`}
+            title="04. Bump Version & Release"
+            description="Both VS Code Marketplace and Open VSX require a higher version on every publish. Use bump:patch (or minor/major) and push a matching tag, or trigger Release & Publish manually with version_bump set to patch."
+            command={`cd docupeek-vscode && npm run bump:patch\ncd .. && git add docupeek-vscode/package.json docupeek-vscode/package-lock.json\ngit commit -m "chore: release v1.0.1"\ngit tag v1.0.1 && git push origin main v1.0.1`}
           />
         </div>
       </div>
