@@ -92,6 +92,18 @@ export class DocuPeekProvider implements vscode.CustomReadonlyEditorProvider {
       }
     };
 
+    let suppressReloadUntil = 0;
+
+    // Watch open file for external modifications and auto-reload preview
+    let reloadTimer: NodeJS.Timeout | undefined;
+    const scheduleReload = () => {
+      if (Date.now() < suppressReloadUntil) return;
+      if (reloadTimer) clearTimeout(reloadTimer);
+      reloadTimer = setTimeout(() => {
+        void sendDocument();
+      }, 200);
+    };
+
     // Wait for explicit webview 'ready' handshake before sending payload
     const msgDisposable = webviewPanel.webview.onDidReceiveMessage(
       async (msg: WebviewToHostMessage) => {
@@ -118,6 +130,21 @@ export class DocuPeekProvider implements vscode.CustomReadonlyEditorProvider {
             await vscode.commands.executeCommand('vscode.openWith', document.uri, 'default');
             break;
 
+          case 'saveBinary':
+            try {
+              suppressReloadUntil = Date.now() + 1000;
+              await vscode.workspace.fs.writeFile(
+                document.uri,
+                Buffer.from(msg.base64, 'base64')
+              );
+              post({ type: 'saveAck', ok: true, message: `Saved ${fileName}` });
+            } catch (err) {
+              suppressReloadUntil = 0;
+              const message = err instanceof Error ? err.message : String(err);
+              post({ type: 'saveAck', ok: false, message });
+            }
+            break;
+
           case 'saveExport':
             await this.handleSaveExport(document.uri, msg);
             break;
@@ -128,15 +155,6 @@ export class DocuPeekProvider implements vscode.CustomReadonlyEditorProvider {
         }
       }
     );
-
-    // Watch open file for external modifications and auto-reload preview
-    let reloadTimer: NodeJS.Timeout | undefined;
-    const scheduleReload = () => {
-      if (reloadTimer) clearTimeout(reloadTimer);
-      reloadTimer = setTimeout(() => {
-        void sendDocument();
-      }, 200);
-    };
 
     const watcher = vscode.workspace.createFileSystemWatcher(
       new vscode.RelativePattern(parentDir, fileName)

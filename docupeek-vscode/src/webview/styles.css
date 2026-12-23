@@ -301,6 +301,13 @@ body {
   padding: 0;
 }
 
+.dp-md-layout:not(.dp-md-paper-mode) .dp-md-paper {
+  background: var(--dp-bg);
+  padding: 44px 52px 56px;
+  border-radius: 6px;
+  border: 1px solid var(--dp-border);
+}
+
 .dp-md-paper-mode .dp-md-paper {
   background: #ffffff;
   color: #1e293b;
@@ -313,6 +320,58 @@ body {
   --dp-paper-link: #0284c7;
 }
 
+.dp-md-split .dp-md-main {
+  padding: 20px 24px 64px;
+}
+
+.dp-md-split .dp-md-paper {
+  max-width: 100%;
+  padding: 36px 40px 48px;
+}
+
+.dp-md-editor-pane {
+  width: 46%;
+  min-width: 280px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--dp-border);
+  background: var(--dp-bg);
+}
+
+.dp-md-editor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 14px;
+  background: var(--dp-surface);
+  border-bottom: 1px solid var(--dp-border);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--dp-fg);
+}
+
+.dp-md-editor-hint {
+  font-weight: 400;
+  color: var(--dp-muted);
+}
+
+.dp-md-textarea {
+  flex: 1;
+  width: 100%;
+  resize: none;
+  border: none;
+  outline: none;
+  padding: 18px 20px;
+  background: var(--dp-bg);
+  color: var(--dp-fg);
+  font-family: var(--dp-font-mono);
+  font-size: 13px;
+  line-height: 1.65;
+  tab-size: 2;
+}
+
 .dp-md-docmeta {
   font-size: 12px;
   color: var(--dp-paper-muted, var(--dp-muted));
@@ -323,7 +382,7 @@ body {
 }
 
 .dp-md-body {
-  line-height: 1.72;
+  line-height: 1.74;
   font-size: 15px;
 }
 
@@ -334,8 +393,8 @@ body {
   margin-top: 1.65em;
   margin-bottom: 0.55em;
   font-weight: 700;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
+  line-height: 1.28;
+  letter-spacing: -0.015em;
 }
 
 .dp-md-body h1:first-child {
@@ -347,6 +406,42 @@ body {
 .dp-md-body h2 {
   padding-bottom: 0.28em;
   border-bottom: 1px solid var(--dp-paper-border, var(--dp-border));
+}
+
+.dp-md-body h2 {
+  font-size: 1.4em;
+}
+
+.dp-md-body h3 {
+  font-size: 1.15em;
+}
+
+.dp-md-body p {
+  margin: 0.8em 0;
+}
+
+.dp-md-body ul,
+.dp-md-body ol {
+  margin: 0.7em 0;
+  padding-left: 1.55em;
+}
+
+.dp-md-body ul {
+  list-style-type: disc;
+}
+
+.dp-md-body ol {
+  list-style-type: decimal;
+}
+
+.dp-md-body li {
+  margin: 0.3em 0;
+}
+
+.dp-md-body hr {
+  border: 0;
+  border-top: 1px solid var(--dp-paper-border, var(--dp-border));
+  margin: 1.8em 0;
 }
 
 .dp-md-body a {
@@ -431,7 +526,7 @@ body {
   background: rgba(148, 163, 184, 0.08);
 }
 
-.dp-md-body code {
+.dp-md-body :not(pre) > code {
   font-family: var(--dp-font-mono);
   font-size: 0.88em;
   background: var(--dp-paper-surface, var(--dp-surface));
@@ -648,6 +743,20 @@ body {
   border-radius: 2px;
 }
 
+.dp-pdf-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dp-pdf-page-hint {
+  font-size: 13px;
+  font-weight: 500;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
 /* ── Excel / CSV Renderer ───────────────────────────────────── */
 .dp-xlsx-layout {
   display: flex;
@@ -687,6 +796,41 @@ body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.dp-formula-input {
+  flex: 1;
+  min-width: 0;
+  background: var(--dp-input-bg);
+  color: var(--dp-input-fg);
+  border: 1px solid var(--dp-input-border);
+  border-radius: 3px;
+  font-family: var(--dp-font-mono);
+  font-size: 12px;
+  padding: 3px 8px;
+  outline: none;
+}
+
+.dp-formula-input:focus {
+  border-color: var(--dp-accent);
+}
+
+.dp-formula-input:disabled {
+  opacity: 0.6;
+}
+
+.dp-cell-editor {
+  width: 100%;
+  height: 100%;
+  min-width: 80px;
+  border: none;
+  outline: 2px solid var(--dp-accent);
+  outline-offset: -2px;
+  background: var(--dp-bg);
+  color: var(--dp-fg);
+  font-family: inherit;
+  font-size: 12px;
+  padding: 0 6px;
 }
 
 .dp-xlsx-scroller {
@@ -958,11 +1102,34 @@ body {
   white-space: pre-wrap;
 }
 
+/* ── Toast Feedback ─────────────────────────────────────────── */
+.dp-toast {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1000;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: var(--dp-accent);
+  color: var(--dp-accent-fg);
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+  pointer-events: none;
+}
+
+.dp-toast-error {
+  background: #dc2626;
+  color: #ffffff;
+}
+
 @media print {
   #dp-toolbar,
   .dp-md-toc,
+  .dp-md-editor-pane,
   .dp-diagram-actions,
-  .dp-copy-btn {
+  .dp-copy-btn,
+  .dp-toast {
     display: none !important;
   }
   html,

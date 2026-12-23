@@ -101,6 +101,28 @@ function showErrorState(title: string, detail: string) {
   viewport.appendChild(wrap);
 }
 
+let toastTimer: number | undefined;
+
+function showToast(message: string, isError = false) {
+  let toast = document.querySelector<HTMLDivElement>('.dp-toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    document.body.appendChild(toast);
+  }
+  toast.className = isError ? 'dp-toast dp-toast-error' : 'dp-toast';
+  toast.textContent = message;
+  toast.classList.remove('dp-hidden');
+
+  if (toastTimer !== undefined) {
+    window.clearTimeout(toastTimer);
+  }
+  toastTimer = window.setTimeout(() => {
+    toast?.classList.add('dp-hidden');
+  }, 2400);
+}
+
 // Toolbar fixed actions
 revealBtn.addEventListener('click', () => vscode.postMessage({ type: 'revealInExplorer' }));
 rawBtn.addEventListener('click', () => vscode.postMessage({ type: 'openRaw' }));
@@ -113,6 +135,11 @@ themeObserver.observe(document.body, { attributes: true, attributeFilter: ['clas
 window.addEventListener('message', async (event: MessageEvent<HostToWebviewMessage>) => {
   const msg = event.data;
   if (!msg || typeof msg !== 'object') return;
+
+  if (msg.type === 'saveAck') {
+    showToast(msg.message ?? (msg.ok ? 'Saved' : 'Save failed'), !msg.ok);
+    return;
+  }
 
   if (cleanupActiveRenderer) {
     cleanupActiveRenderer();

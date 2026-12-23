@@ -24,6 +24,11 @@ export type HostToWebviewMessage =
       fileUri?: string;
     }
   | {
+      type: 'saveAck';
+      ok: boolean;
+      message?: string;
+    }
+  | {
       type: 'error';
       fileName?: string;
       code?: 'ENCRYPTED' | 'CORRUPTED' | 'UNSUPPORTED' | 'READ_FAILED';
@@ -35,5 +40,13 @@ export type WebviewToHostMessage =
   | { type: 'openExternal'; url: string }
   | { type: 'openRaw' }
   | { type: 'revealInExplorer' }
-  | { type: 'saveExport'; defaultFileName: string; content: string; mimeLabel: string; extension: string }
+  | { type: 'saveMarkdown'; text: string }
+  | { type: 'saveBinary'; base64: string }
+  | {
+      type: 'saveExport';
+      defaultFileName: string;
+      content: string;
+      mimeLabel: string;
+      extension: string;
+    }
   | { type: 'showInfo'; message: string };

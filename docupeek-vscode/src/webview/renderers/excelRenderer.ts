@@ -14,6 +14,15 @@ function colIndexToLetter(index: number): string {
   return result;
 }
 
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
 export function renderExcel(
   ctx: RendererContext,
   data: Uint8Array,
@@ -33,11 +42,13 @@ export function renderExcel(
     throw new Error('This workbook contains no sheets.');
   }
 
+  const ext = (fileName.split('.').pop() ?? 'xlsx').toLowerCase();
   let activeSheetName = workbook.SheetNames[0];
   let filterQuery = '';
   let sortCol: number | null = null;
   let sortDir: 'asc' | 'desc' = 'asc';
-  let selectedCell: { row: number; col: number } | null = null;
+  let selectedCell: { row: number; col: number; rawIdx: number } | null = null;
+  let dirty = false;
 
   let headers: string[] = [];
   let rawRows: string[][] = [];
@@ -50,7 +61,7 @@ export function renderExcel(
   const root = document.createElement('div');
   root.className = 'dp-xlsx-layout';
 
-  // Formula & value inspection bar
+  // Editable formula & value inspection bar
   const formulaBar = document.createElement('div');
   formulaBar.className = 'dp-xlsx-formula-bar';
   const cellRefEl = document.createElement('span');
@@ -59,10 +70,12 @@ export function renderExcel(
   const fxEl = document.createElement('span');
   fxEl.className = 'dp-fx-label';
   fxEl.textContent = 'fx';
-  const cellValEl = document.createElement('span');
-  cellValEl.className = 'dp-cell-value';
-  cellValEl.textContent = 'Select any cell to inspect its value or formula';
-  formulaBar.append(cellRefEl, fxEl, cellValEl);
+  const formulaInput = document.createElement('input');
+  formulaInput.type = 'text';
+  formulaInput.className = 'dp-formula-input';
+  formulaInput.placeholder = 'Select a cell (or double-click any cell) to edit value or formula…';
+  formulaInput.disabled = true;
+  formulaBar.append(cellRefEl, fxEl, formulaInput);
 
   // Virtualized scroll container
   const scroller = document.createElement('div');
@@ -86,7 +99,7 @@ export function renderExcel(
   root.append(formulaBar, scroller, sheetTabs);
   container.appendChild(root);
 
-  // Toolbar controls: search + CSV export + row count
+  // Toolbar controls
   controls.innerHTML = '';
   const searchInput = document.createElement('input');
   searchInput.type = 'search';
@@ -99,6 +112,27 @@ export function renderExcel(
     scroller.scrollTop = 0;
     renderVisibleRows();
   });
+
+  const saveBtn = document.createElement('button');
+  saveBtn.type = 'button';
+  saveBtn.className = 'dp-btn dp-btn-primary dp-hidden';
+  saveBtn.textContent = 'Save';
+  saveBtn.title = 'Save edits back to file (Ctrl/Cmd+S)';
+
+  const saveWorkbook = () => {
+    if (!dirty) return;
+    if (ext === 'csv') {
+      const csv = XLSX.utils.sheet_to_csv(activeWorksheet);
+      postToHost({ type: 'saveBinary', base64: bytesToBase64(new TextEncoder().encode(csv)) });
+    } else {
+      const bookType = ext === 'xls' ? 'biff8' : 'xlsx';
+      const out = XLSX.write(workbook, { bookType, type: 'array' }) as ArrayBuffer;
+      postToHost({ type: 'saveBinary', base64: bytesToBase64(new Uint8Array(out)) });
+    }
+    dirty = false;
+    saveBtn.classList.add('dp-hidden');
+  };
+  saveBtn.addEventListener('click', saveWorkbook);
 
   const exportBtn = document.createElement('button');
   exportBtn.type = 'button';
@@ -116,7 +150,55 @@ export function renderExcel(
     });
   });
 
-  controls.append(searchInput, metaEl, exportBtn);
+  controls.append(searchInput, metaEl, saveBtn, exportBtn);
+
+  function markDirty() {
+    dirty = true;
+    saveBtn.classList.remove('dp-hidden');
+    saveBtn.textContent = 'Save *';
+  }
+
+  function commitCellEdit(rawIdx: number, excelRowNum: number, colIdx: number, newVal: string) {
+    const ref = `${colIndexToLetter(colIdx)}${excelRowNum}`;
+    const trimmed = newVal.trim();
+
+    if (trimmed.startsWith('=')) {
+      activeWorksheet[ref] = { t: 'n', f: trimmed.slice(1), v: 0 };
+      rawRows[rawIdx][colIdx] = trimmed;
+    } else if (trimmed !== '' && Number.isFinite(Number(trimmed)) && !/^0\d/.test(trimmed)) {
+      const num = Number(trimmed);
+      activeWorksheet[ref] = { t: 'n', v: num };
+      rawRows[rawIdx][colIdx] = String(num);
+    } else {
+      activeWorksheet[ref] = { t: 's', v: newVal };
+      rawRows[rawIdx][colIdx] = newVal;
+    }
+
+    // Ensure worksheet !ref covers the edited cell
+    const range = XLSX.utils.decode_range(activeWorksheet['!ref'] || 'A1');
+    if (excelRowNum - 1 > range.e.r) range.e.r = excelRowNum - 1;
+    if (colIdx > range.e.c) range.e.c = colIdx;
+    activeWorksheet['!ref'] = XLSX.utils.encode_range(range);
+
+    markDirty();
+    renderVisibleRows();
+  }
+
+  formulaInput.addEventListener('keydown', (e) => {
+    if (!selectedCell) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      commitCellEdit(selectedCell.rawIdx, selectedCell.row, selectedCell.col, formulaInput.value);
+      formulaInput.blur();
+    } else if (e.key === 'Escape') {
+      const ref = `${colIndexToLetter(selectedCell.col)}${selectedCell.row}`;
+      const wsCell = activeWorksheet[ref] as XLSX.CellObject | undefined;
+      formulaInput.value = wsCell?.f
+        ? `=${wsCell.f}`
+        : rawRows[selectedCell.rawIdx]?.[selectedCell.col] ?? '';
+      formulaInput.blur();
+    }
+  });
 
   function loadSheet(name: string) {
     activeSheetName = name;
@@ -124,6 +206,9 @@ export function renderExcel(
     sortCol = null;
     sortDir = 'asc';
     selectedCell = null;
+    formulaInput.disabled = true;
+    formulaInput.value = '';
+    cellRefEl.textContent = 'A1';
 
     const matrix = XLSX.utils.sheet_to_json<unknown[]>(activeWorksheet, {
       header: 1,
@@ -162,7 +247,7 @@ export function renderExcel(
           srcRow[c] !== undefined && srcRow[c] !== null ? String(srcRow[c]) : ''
         )
       );
-      rowOriginalIndices.push(r + 1); // 1-based Excel row index
+      rowOriginalIndices.push(r + 1);
     }
 
     applyFilterAndSort();
@@ -284,21 +369,57 @@ export function renderExcel(
         if (selectedCell?.row === excelRowNum && selectedCell?.col === colIdx) {
           td.classList.add('dp-selected-cell');
         }
+
         td.addEventListener('click', () => {
           tbody.querySelectorAll('.dp-selected-cell').forEach((el) =>
             el.classList.remove('dp-selected-cell')
           );
           td.classList.add('dp-selected-cell');
-          selectedCell = { row: excelRowNum, col: colIdx };
+          selectedCell = { row: excelRowNum, col: colIdx, rawIdx };
           const ref = `${colIndexToLetter(colIdx)}${excelRowNum}`;
           cellRefEl.textContent = ref;
+          formulaInput.disabled = false;
           const wsCell = activeWorksheet[ref] as XLSX.CellObject | undefined;
-          if (wsCell?.f) {
-            cellValEl.textContent = `=${wsCell.f}   →   ${cellText}`;
-          } else {
-            cellValEl.textContent = cellText || '(empty)';
-          }
+          formulaInput.value = wsCell?.f ? `=${wsCell.f}` : cellText;
         });
+
+        td.addEventListener('dblclick', () => {
+          const ref = `${colIndexToLetter(colIdx)}${excelRowNum}`;
+          const wsCell = activeWorksheet[ref] as XLSX.CellObject | undefined;
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.className = 'dp-cell-editor';
+          input.value = wsCell?.f ? `=${wsCell.f}` : cellText;
+          td.textContent = '';
+          td.appendChild(input);
+          input.focus();
+          input.select();
+
+          let committed = false;
+          const finish = (save: boolean) => {
+            if (committed) return;
+            committed = true;
+            if (save) {
+              commitCellEdit(rawIdx, excelRowNum, colIdx, input.value);
+              if (selectedCell?.row === excelRowNum && selectedCell?.col === colIdx) {
+                formulaInput.value = input.value;
+              }
+            } else {
+              renderVisibleRows();
+            }
+          };
+
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              finish(true);
+            } else if (e.key === 'Escape') {
+              finish(false);
+            }
+          });
+          input.addEventListener('blur', () => finish(true));
+        });
+
         tr.appendChild(td);
       });
 
@@ -332,6 +453,13 @@ export function renderExcel(
     }
   }
 
+  const onKeyDown = (e: KeyboardEvent) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && dirty) {
+      e.preventDefault();
+      saveWorkbook();
+    }
+  };
+
   let rafPending = false;
   const onScroll = () => {
     if (rafPending) return;
@@ -343,11 +471,13 @@ export function renderExcel(
   };
   scroller.addEventListener('scroll', onScroll);
   window.addEventListener('resize', onScroll);
+  window.addEventListener('keydown', onKeyDown);
 
   loadSheet(activeSheetName);
 
   return () => {
     scroller.removeEventListener('scroll', onScroll);
     window.removeEventListener('resize', onScroll);
+    window.removeEventListener('keydown', onKeyDown);
   };
 }

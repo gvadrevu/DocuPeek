@@ -4,20 +4,20 @@ const FORMATS = [
   {
     format: 'Markdown',
     ext: '.md, .markdown',
-    stack: 'markdown-it · highlight.js · mermaid · katex · DOMPurify',
-    notes: 'Live edit sync, collapsible TOC, copyable code blocks, diagrams, math, relative images.',
+    stack: 'markdown-it · highlight.js · mermaid 13 · katex · DOMPurify',
+    notes: 'Word-style paper view, inline split editor with Save/Ctrl+S, callouts, task lists, collapsible outline, diagrams, math, print.',
   },
   {
     format: 'PDF',
     ext: '.pdf',
     stack: 'pdfjs-dist (local worker)',
-    notes: 'Canvas + selectable text layer, thumbnails, zoom/fit, Ctrl/Cmd+F search, >5 MB URI streaming.',
+    notes: 'IntersectionObserver lazy page & thumbnail rendering, render cancellation, selectable text layer, zoom/fit, on-demand Ctrl/Cmd+F search, >5 MB URI streaming.',
   },
   {
     format: 'Excel / CSV',
     ext: '.xlsx, .xls, .csv',
     stack: 'xlsx (SheetJS)',
-    notes: 'Sheet tabs, sticky headers & row numbers, sorting, filtering, formula inspection, virtual scrolling, CSV export.',
+    notes: 'Editable formula bar & double-click cell editing, Save/Ctrl+S write-back, sheet tabs, sticky headers, sorting, filtering, virtual scrolling, CSV export.',
   },
   {
     format: 'Word',
@@ -29,16 +29,17 @@ const FORMATS = [
     format: 'PowerPoint',
     ext: '.pptx',
     stack: 'jszip + XML DOMParser',
-    notes: 'Slide stage, thumbnails, arrow-key navigation, speaker notes drawer, fullscreen present mode.',
+    notes: 'Theme colors, luminance tints, layout/master backgrounds, gradients, borders, shapes, rotation, bullets/lists, speaker notes, fullscreen present mode.',
   },
 ];
 
 const ARTIFACTS = [
   { name: 'docupeek-vscode/assets/icon.png', role: 'Extension icon (256×256 PNG)', size: '57.1 KB' },
-  { name: 'dist/extension.js', role: 'Node 20 CJS host bundle', size: '8.1 KB' },
-  { name: 'dist/webview/main.js', role: 'Offline browser webview bundle', size: '5.4 MB' },
+  { name: 'dist/extension.js', role: 'Node 20 CJS host bundle', size: '8.8 KB' },
+  { name: 'dist/webview/main.js', role: 'Offline browser webview bundle', size: '4.96 MB' },
+  { name: 'dist/webview/styles.css', role: 'Theme-aware webview styles', size: '17.2 KB' },
   { name: 'dist/pdf.worker.min.mjs', role: 'Bundled PDF.js worker', size: '1.31 MB' },
-  { name: 'docupeek-1.0.0.vsix', role: 'Packaged extension (75 files)', size: '2.87 MB' },
+  { name: 'docupeek-1.0.0.vsix', role: 'Packaged extension (75 files)', size: '2.96 MB' },
 ];
 
 export function ArchitectureView() {

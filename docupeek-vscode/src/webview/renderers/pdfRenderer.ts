@@ -34,8 +34,24 @@ export async function renderPdf(
   let searchHits: SearchHit[] = [];
   let activeHitIdx = -1;
   let disposed = false;
+  let renderGeneration = 0;
 
-  // Build layout: Thumbnail sidebar + scrollable page stage + optional search bar
+  // Track active observers & in-flight render tasks so zoom/dispose cancels cleanly
+  let pageObserver: IntersectionObserver | null = null;
+  let thumbObserver: IntersectionObserver | null = null;
+  const activePageTasks = new Map<number, pdfjsLib.RenderTask>();
+  const renderedPages = new Set<number>();
+  const renderedThumbs = new Set<number>();
+  const pageTextCache = new Map<number, string>();
+  const pageBaseSizes = new Map<number, { width: number; height: number }>();
+
+  // Sample page 1 dimensions immediately for instant placeholder sizing
+  const firstPage = await pdf.getPage(1);
+  const firstBaseVp = firstPage.getViewport({ scale: 1 });
+  const defaultSize = { width: firstBaseVp.width, height: firstBaseVp.height };
+  pageBaseSizes.set(1, defaultSize);
+
+  // Build layout: thumbnail sidebar + search bar + lazy-rendered stage
   container.innerHTML = '';
   const root = document.createElement('div');
   root.className = 'dp-pdf-layout';
@@ -51,7 +67,7 @@ export async function renderPdf(
   searchBar.className = 'dp-pdf-search dp-hidden';
   searchBar.innerHTML = `
     <input type="search" class="dp-input" placeholder="Find in PDF…" aria-label="Find in PDF" />
-    <span class="dp-search-count">0 matches</span>
+    <span class="dp-search-count"></span>
     <button type="button" class="dp-btn" data-action="prev-hit">Prev</button>
     <button type="button" class="dp-btn" data-action="next-hit">Next</button>
     <button type="button" class="dp-btn" data-action="close-search">Close</button>
@@ -66,7 +82,6 @@ export async function renderPdf(
 
   // Toolbar controls
   controls.innerHTML = '';
-
   const thumbToggle = makeBtn(showThumbs ? 'Hide Pages' : 'Pages', () => {
     showThumbs = !showThumbs;
     thumbSidebar.classList.toggle('dp-hidden', !showThumbs);
@@ -116,26 +131,37 @@ export async function renderPdf(
 
   const pageElements = new Map<number, HTMLElement>();
   const thumbElements = new Map<number, HTMLElement>();
-  const pageTextCache = new Map<number, string>();
 
-  async function renderAllPages() {
-    stage.innerHTML = '';
-    pageElements.clear();
-    zoomLabel.textContent = `${Math.round(scale * 100)}%`;
+  function cancelActiveTasks() {
+    for (const task of activePageTasks.values()) {
+      try {
+        task.cancel();
+      } catch {
+        // Ignore cancellation errors
+      }
+    }
+    activePageTasks.clear();
+  }
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  async function ensurePageRendered(pageNum: number, generation: number) {
+    if (disposed || generation !== renderGeneration || renderedPages.has(pageNum)) return;
+    const wrapper = pageElements.get(pageNum);
+    if (!wrapper) return;
+    renderedPages.add(pageNum);
 
-    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-      if (disposed) return;
+    try {
       const page = await pdf.getPage(pageNum);
-      const viewport = page.getViewport({ scale });
+      if (disposed || generation !== renderGeneration) return;
 
-      const wrapper = document.createElement('section');
-      wrapper.className = 'dp-pdf-page';
-      wrapper.dataset.page = String(pageNum);
+      const baseVp = page.getViewport({ scale: 1 });
+      pageBaseSizes.set(pageNum, { width: baseVp.width, height: baseVp.height });
+
+      const viewport = page.getViewport({ scale });
       wrapper.style.width = `${viewport.width}px`;
       wrapper.style.height = `${viewport.height}px`;
+      wrapper.innerHTML = '';
 
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const canvas = document.createElement('canvas');
       canvas.width = Math.floor(viewport.width * dpr);
       canvas.height = Math.floor(viewport.height * dpr);
@@ -149,20 +175,24 @@ export async function renderPdf(
       textLayerDiv.style.setProperty('--scale-factor', String(scale));
 
       wrapper.append(canvas, textLayerDiv);
-      stage.appendChild(wrapper);
-      pageElements.set(pageNum, wrapper);
 
       const ctx2d = canvas.getContext('2d');
       if (ctx2d) {
-        await page.render({
+        const task = page.render({
           canvasContext: ctx2d,
           viewport,
           transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined,
-        }).promise;
+        });
+        activePageTasks.set(pageNum, task);
+        await task.promise;
+        activePageTasks.delete(pageNum);
       }
 
-      // Selectable text layer
+      if (disposed || generation !== renderGeneration) return;
+
       const textContent = await page.getTextContent();
+      if (disposed || generation !== renderGeneration) return;
+
       const textLayer = new pdfjsLib.TextLayer({
         textContentSource: textContent,
         container: textLayerDiv,
@@ -180,36 +210,110 @@ export async function renderPdf(
       if (searchQuery) {
         highlightMatchesInLayer(textLayerDiv, searchQuery);
       }
+    } catch (err) {
+      if ((err as { name?: string })?.name === 'RenderingCancelledException') {
+        renderedPages.delete(pageNum);
+        return;
+      }
+      renderedPages.delete(pageNum);
     }
   }
 
-  async function renderThumbnails() {
-    thumbSidebar.innerHTML = '';
-    thumbElements.clear();
-    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-      if (disposed) return;
-      const page = await pdf.getPage(pageNum);
-      const vp = page.getViewport({ scale: 0.22 });
+  function buildLazyPagePlaceholders() {
+    renderGeneration++;
+    const generation = renderGeneration;
+    cancelActiveTasks();
+    pageObserver?.disconnect();
+    renderedPages.clear();
+    pageElements.clear();
+    stage.innerHTML = '';
+    zoomLabel.textContent = `${Math.round(scale * 100)}%`;
 
+    pageObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const num = Number((entry.target as HTMLElement).dataset.page);
+          if (num >= 1) void ensurePageRendered(num, generation);
+        }
+      },
+      { root: stage, rootMargin: '420px 0px', threshold: 0.01 }
+    );
+
+    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+      const size = pageBaseSizes.get(pageNum) ?? defaultSize;
+      const wrapper = document.createElement('section');
+      wrapper.className = 'dp-pdf-page dp-pdf-placeholder';
+      wrapper.dataset.page = String(pageNum);
+      wrapper.style.width = `${size.width * scale}px`;
+      wrapper.style.height = `${size.height * scale}px`;
+      wrapper.innerHTML = `<div class="dp-pdf-page-hint">Page ${pageNum}</div>`;
+      stage.appendChild(wrapper);
+      pageElements.set(pageNum, wrapper);
+      pageObserver.observe(wrapper);
+    }
+
+    // Eagerly kick off page 1 (or current page) for instant paint
+    void ensurePageRendered(currentPage, generation);
+  }
+
+  async function ensureThumbRendered(pageNum: number) {
+    if (disposed || renderedThumbs.has(pageNum)) return;
+    const item = thumbElements.get(pageNum);
+    const canvas = item?.querySelector('canvas');
+    if (!canvas) return;
+    renderedThumbs.add(pageNum);
+
+    try {
+      const page = await pdf.getPage(pageNum);
+      if (disposed) return;
+      const vp = page.getViewport({ scale: 0.22 });
+      canvas.width = Math.ceil(vp.width);
+      canvas.height = Math.ceil(vp.height);
+      const ctx2d = canvas.getContext('2d');
+      if (ctx2d) {
+        await page.render({ canvasContext: ctx2d, viewport: vp }).promise;
+      }
+    } catch {
+      renderedThumbs.delete(pageNum);
+    }
+  }
+
+  function buildLazyThumbnails() {
+    thumbObserver?.disconnect();
+    renderedThumbs.clear();
+    thumbElements.clear();
+    thumbSidebar.innerHTML = '';
+
+    thumbObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const num = Number((entry.target as HTMLElement).dataset.page);
+          if (num >= 1) void ensureThumbRendered(num);
+        }
+      },
+      { root: thumbSidebar, rootMargin: '240px 0px', threshold: 0.01 }
+    );
+
+    const aspect = defaultSize.height / defaultSize.width;
+    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
       const item = document.createElement('button');
       item.type = 'button';
+      item.dataset.page = String(pageNum);
       item.className = pageNum === currentPage ? 'dp-thumb dp-active' : 'dp-thumb';
       item.addEventListener('click', () => jumpToPage(pageNum));
 
       const canvas = document.createElement('canvas');
-      canvas.width = Math.ceil(vp.width);
-      canvas.height = Math.ceil(vp.height);
+      canvas.width = 112;
+      canvas.height = Math.max(80, Math.round(112 * aspect));
       const label = document.createElement('span');
       label.textContent = String(pageNum);
 
       item.append(canvas, label);
       thumbSidebar.appendChild(item);
       thumbElements.set(pageNum, item);
-
-      const ctx2d = canvas.getContext('2d');
-      if (ctx2d) {
-        await page.render({ canvasContext: ctx2d, viewport: vp }).promise;
-      }
+      thumbObserver.observe(item);
     }
   }
 
@@ -224,15 +328,19 @@ export async function renderPdf(
   function jumpToPage(pageNum: number) {
     setActivePage(pageNum);
     const el = pageElements.get(currentPage);
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      void ensurePageRendered(currentPage, renderGeneration);
+    }
   }
 
   async function setScale(next: number) {
     const clamped = Math.max(0.4, Math.min(3.5, Math.round(next * 100) / 100));
     if (clamped === scale) return;
     scale = clamped;
-    await renderAllPages();
-    jumpToPage(currentPage);
+    buildLazyPagePlaceholders();
+    const target = pageElements.get(currentPage);
+    target?.scrollIntoView({ block: 'start' });
   }
 
   async function fitWidth() {
@@ -250,7 +358,7 @@ export async function renderPdf(
     await setScale(Math.min(availW / baseVp.width, availH / baseVp.height));
   }
 
-  // Track visible page on scroll
+  // Track active page while scrolling
   stage.addEventListener('scroll', () => {
     const stageTop = stage.getBoundingClientRect().top + 80;
     for (const [pageNum, el] of pageElements.entries()) {
@@ -262,9 +370,10 @@ export async function renderPdf(
     }
   });
 
-  // Search bar logic
+  // Search bar logic (lazily extracts text across unrendered pages on demand)
   const searchInput = searchBar.querySelector<HTMLInputElement>('input')!;
   const searchCount = searchBar.querySelector<HTMLElement>('.dp-search-count')!;
+  let searchToken = 0;
 
   function openSearch() {
     searchBar.classList.remove('dp-hidden');
@@ -272,31 +381,50 @@ export async function renderPdf(
     searchInput.select();
   }
 
-  function runSearch(query: string) {
+  async function runSearch(query: string) {
+    const token = ++searchToken;
     searchQuery = query.trim();
     searchHits = [];
     activeHitIdx = -1;
 
-    pageElements.forEach((wrapper, pageNum) => {
+    pageElements.forEach((wrapper) => {
       const layer = wrapper.querySelector<HTMLElement>('.textLayer');
       if (layer) highlightMatchesInLayer(layer, searchQuery);
-      if (searchQuery) {
-        const text = (pageTextCache.get(pageNum) ?? '').toLowerCase();
-        const q = searchQuery.toLowerCase();
-        let pos = text.indexOf(q);
-        while (pos !== -1) {
-          searchHits.push({ pageNumber: pageNum, snippet: text.slice(pos, pos + q.length) });
-          pos = text.indexOf(q, pos + q.length);
-        }
-      }
     });
 
+    if (!searchQuery) {
+      searchCount.textContent = '';
+      return;
+    }
+
+    searchCount.textContent = 'Searching…';
+    const q = searchQuery.toLowerCase();
+
+    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+      if (disposed || token !== searchToken) return;
+      let text = pageTextCache.get(pageNum);
+      if (text === undefined) {
+        const page = await pdf.getPage(pageNum);
+        const content = await page.getTextContent();
+        text = content.items.map((item) => ('str' in item ? item.str : '')).join(' ');
+        pageTextCache.set(pageNum, text);
+      }
+
+      const lower = text.toLowerCase();
+      let pos = lower.indexOf(q);
+      while (pos !== -1) {
+        searchHits.push({ pageNumber: pageNum, snippet: text.slice(pos, pos + q.length) });
+        pos = lower.indexOf(q, pos + q.length);
+      }
+    }
+
+    if (token !== searchToken) return;
     if (searchHits.length > 0) {
       activeHitIdx = 0;
       searchCount.textContent = `1 / ${searchHits.length}`;
       jumpToPage(searchHits[0].pageNumber);
     } else {
-      searchCount.textContent = searchQuery ? '0 matches' : '';
+      searchCount.textContent = '0 matches';
     }
   }
 
@@ -307,19 +435,23 @@ export async function renderPdf(
     jumpToPage(searchHits[activeHitIdx].pageNumber);
   }
 
-  searchInput.addEventListener('input', () => runSearch(searchInput.value));
+  let searchTimer: number | undefined;
+  searchInput.addEventListener('input', () => {
+    window.clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(() => void runSearch(searchInput.value), 160);
+  });
   searchInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') stepHit(e.shiftKey ? -1 : 1);
     if (e.key === 'Escape') {
       searchBar.classList.add('dp-hidden');
-      runSearch('');
+      void runSearch('');
     }
   });
   searchBar.querySelector('[data-action="prev-hit"]')?.addEventListener('click', () => stepHit(-1));
   searchBar.querySelector('[data-action="next-hit"]')?.addEventListener('click', () => stepHit(1));
   searchBar.querySelector('[data-action="close-search"]')?.addEventListener('click', () => {
     searchBar.classList.add('dp-hidden');
-    runSearch('');
+    void runSearch('');
   });
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -330,11 +462,16 @@ export async function renderPdf(
   };
   window.addEventListener('keydown', onKeyDown);
 
-  await renderAllPages();
-  void renderThumbnails();
+  buildLazyPagePlaceholders();
+  buildLazyThumbnails();
 
   return () => {
     disposed = true;
+    renderGeneration++;
+    window.clearTimeout(searchTimer);
+    cancelActiveTasks();
+    pageObserver?.disconnect();
+    thumbObserver?.disconnect();
     window.removeEventListener('keydown', onKeyDown);
     void pdf.destroy();
   };

@@ -47,6 +47,8 @@ export class MarkdownProvider implements vscode.CustomTextEditorProvider {
       });
     };
 
+    let suppressEchoUntil = 0;
+
     const msgDisposable = webviewPanel.webview.onDidReceiveMessage(
       async (msg: WebviewToHostMessage) => {
         switch (msg.type) {
@@ -60,6 +62,28 @@ export class MarkdownProvider implements vscode.CustomTextEditorProvider {
 
           case 'revealInExplorer':
             await vscode.commands.executeCommand('revealInExplorer', document.uri);
+            break;
+
+          case 'saveMarkdown':
+            try {
+              const edit = new vscode.WorkspaceEdit();
+              const fullRange = new vscode.Range(
+                document.positionAt(0),
+                document.positionAt(document.getText().length)
+              );
+              edit.replace(document.uri, fullRange, msg.text);
+              suppressEchoUntil = Date.now() + 500;
+              const applied = await vscode.workspace.applyEdit(edit);
+              if (!applied) {
+                throw new Error('Could not apply edit to Markdown document.');
+              }
+              await document.save();
+              post({ type: 'saveAck', ok: true, message: `Saved ${fileName}` });
+            } catch (err) {
+              suppressEchoUntil = 0;
+              const message = err instanceof Error ? err.message : String(err);
+              post({ type: 'saveAck', ok: false, message });
+            }
             break;
 
           case 'openExternal':
@@ -83,6 +107,7 @@ export class MarkdownProvider implements vscode.CustomTextEditorProvider {
     let editTimer: NodeJS.Timeout | undefined;
     const changeDisposable = vscode.workspace.onDidChangeTextDocument((event) => {
       if (event.document.uri.toString() !== document.uri.toString()) return;
+      if (Date.now() < suppressEchoUntil) return;
       if (editTimer) clearTimeout(editTimer);
       editTimer = setTimeout(sendMarkdown, 120);
     });
@@ -92,6 +117,7 @@ export class MarkdownProvider implements vscode.CustomTextEditorProvider {
       new vscode.RelativePattern(parentDir, fileName)
     );
     watcher.onDidChange(() => {
+      if (Date.now() < suppressEchoUntil) return;
       if (editTimer) clearTimeout(editTimer);
       editTimer = setTimeout(sendMarkdown, 150);
     });

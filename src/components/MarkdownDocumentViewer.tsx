@@ -4,7 +4,7 @@ import hljs from 'highlight.js';
 import DOMPurify from 'dompurify';
 import katex from 'katex';
 import mermaid from 'mermaid';
-import { ListTree, Minus, Plus, Printer, SunMoon } from 'lucide-react';
+import { Download, ListTree, Minus, PencilLine, Plus, Printer, SunMoon } from 'lucide-react';
 
 interface TocItem {
   id: string;
@@ -139,8 +139,34 @@ function flashButton(btn: HTMLButtonElement, temp: string): void {
 export function MarkdownDocumentViewer({ content, fileName }: MarkdownDocumentViewerProps) {
   const [paperMode, setPaperMode] = useState(true);
   const [showOutline, setShowOutline] = useState(true);
+  const [editMode, setEditMode] = useState(false);
+  const [draft, setDraft] = useState(content);
+  const [debouncedDraft, setDebouncedDraft] = useState(content);
   const [zoom, setZoom] = useState(100);
   const articleRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setDraft(content);
+    setDebouncedDraft(content);
+  }, [content, fileName]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedDraft(draft), 180);
+    return () => window.clearTimeout(timer);
+  }, [draft]);
+
+  const activeContent = editMode ? debouncedDraft : draft;
+  const isDirty = draft !== content;
+
+  const handleDownloadMd = () => {
+    const blob = new Blob([draft], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName.endsWith('.md') || fileName.endsWith('.markdown') ? fileName : `${fileName}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const parsed = useMemo(() => {
     const toc: TocItem[] = [];
@@ -205,7 +231,7 @@ export function MarkdownDocumentViewer({ content, fileName }: MarkdownDocumentVi
         : self.renderToken(tokens, idx, options);
     };
 
-    const html = DOMPurify.sanitize(md.render(renderMathExpressions(content)), {
+    const html = DOMPurify.sanitize(md.render(renderMathExpressions(activeContent)), {
       ADD_ATTR: [
         'data-mermaid-id',
         'data-stage-id',
@@ -219,7 +245,7 @@ export function MarkdownDocumentViewer({ content, fileName }: MarkdownDocumentVi
       ALLOW_DATA_ATTR: true,
     });
 
-    const plain = content
+    const plain = activeContent
       .replace(/```[\s\S]*?```/g, ' ')
       .replace(/[#>*_`[\]()-]/g, ' ')
       .trim();
@@ -227,7 +253,7 @@ export function MarkdownDocumentViewer({ content, fileName }: MarkdownDocumentVi
     const minutes = Math.max(1, Math.ceil(words / 220));
 
     return { html, toc, mermaidSources, words, minutes };
-  }, [content]);
+  }, [activeContent]);
 
   useEffect(() => {
     const root = articleRef.current;
@@ -355,6 +381,34 @@ export function MarkdownDocumentViewer({ content, fileName }: MarkdownDocumentVi
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
+            onClick={() => {
+              const next = !editMode;
+              setEditMode(next);
+              if (next) setShowOutline(false);
+            }}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border transition-colors whitespace-nowrap cursor-pointer ${
+              editMode
+                ? 'border-sky-500/50 bg-sky-500/10 text-sky-700 dark:text-sky-300'
+                : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800'
+            }`}
+          >
+            <PencilLine className="w-3.5 h-3.5" />
+            {editMode ? 'Done Editing' : 'Edit'}
+          </button>
+
+          {isDirty && (
+            <button
+              type="button"
+              onClick={handleDownloadMd}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-sky-600 bg-sky-600 text-white hover:bg-sky-700 transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Save .md *
+            </button>
+          )}
+
+          <button
+            type="button"
             onClick={() => setShowOutline((v) => !v)}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border transition-colors whitespace-nowrap cursor-pointer ${
               showOutline
@@ -446,6 +500,29 @@ export function MarkdownDocumentViewer({ content, fileName }: MarkdownDocumentVi
               </nav>
             )}
           </aside>
+        )}
+
+        {editMode && (
+          <section
+            aria-label="Markdown source editor"
+            className="wb-no-print w-[46%] min-w-[280px] shrink-0 flex flex-col border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950"
+          >
+            <div className="flex items-center justify-between px-3.5 py-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 text-[11px]">
+              <span className="font-semibold text-slate-700 dark:text-slate-200">
+                Markdown Source
+              </span>
+              <span className="text-slate-500 dark:text-slate-400">
+                {isDirty ? 'Unsaved changes' : 'Live preview'}
+              </span>
+            </div>
+            <textarea
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              spellCheck={false}
+              aria-label="Edit Markdown source"
+              className="flex-1 w-full resize-none border-0 outline-none p-4 font-mono text-[13px] leading-relaxed bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100"
+            />
+          </section>
         )}
 
         <div
