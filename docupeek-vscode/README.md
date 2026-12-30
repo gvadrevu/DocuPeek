@@ -12,6 +12,19 @@ Preview **Markdown (`.md`)**, **PDF (`.pdf`)**, **Excel / Spreadsheets (`.xlsx`,
 
 ---
 
+## What's New
+
+- **Working Print in Production:** **Print** now opens a self-contained, print-ready document in your default browser (or launches your native PDF viewer for `.pdf` files), bypassing VS Code webview print restrictions. On remote/web workspaces, it saves a printable HTML file instead.
+- **Offline Export Menu (`Export ▾`):** Export directly from every viewer—no cloud or external tools needed:
+  - **Markdown:** Word (`.docx`), PDF (`.pdf`), HTML (`.html`), and Print / Save as PDF
+  - **Word (`.docx`):** HTML (`.html`) and Print / Save as PDF
+  - **Excel / CSV:** CSV (`.csv`), Excel (`.xlsx`), JSON (`.json`), and HTML (`.html`)
+  - **PowerPoint (`.pptx`):** Slides Handout (`.html`) and Speaker Notes (`.md`)
+  - **PDF (`.pdf`):** Plain Text (`.txt`)
+- **Full history:** See the [Changelog](https://github.com/gvadrevu/DocuPeek/blob/main/docupeek-vscode/CHANGELOG.md).
+
+---
+
 ## Supported Formats
 
 | Format | Extensions | Key Capabilities |
