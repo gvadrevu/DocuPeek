@@ -10,6 +10,9 @@ const webviewDist = path.join(distDir, 'webview');
 const katexDist = path.join(webviewDist, 'katex');
 
 function copyStaticAssets() {
+  if (isProd && fs.existsSync(distDir)) {
+    fs.rmSync(distDir, { recursive: true, force: true });
+  }
   fs.mkdirSync(webviewDist, { recursive: true });
   fs.mkdirSync(path.join(katexDist, 'fonts'), { recursive: true });
 

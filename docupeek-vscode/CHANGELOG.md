@@ -2,7 +2,7 @@
 
 All notable changes to **DocuPeek** will be documented in this file.
 
-## [1.0.2] — 2026-12-30
+## [1.0.3] — 2026-12-30
 ### Fixed
 - **Print** button now works reliably in production VS Code by opening a self-contained print-ready HTML document in your default browser (or launching the native PDF viewer for `.pdf` files), bypassing sandboxed webview `window.print()` restrictions. Remote/Web workspaces fall back to saving the printable HTML file.
 

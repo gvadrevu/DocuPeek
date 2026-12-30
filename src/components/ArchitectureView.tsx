@@ -39,7 +39,7 @@ const ARTIFACTS = [
   { name: 'dist/webview/main.js', role: 'Offline browser webview bundle', size: '6.05 MB' },
   { name: 'dist/webview/styles.css', role: 'Theme-aware webview styles', size: '17.8 KB' },
   { name: 'dist/pdf.worker.min.mjs', role: 'Bundled PDF.js worker', size: '1.31 MB' },
-  { name: 'docupeek-1.0.2.vsix', role: 'Packaged extension (75 files)', size: '3.29 MB' },
+  { name: 'docupeek-1.0.3.vsix', role: 'Packaged extension (75 files)', size: '3.29 MB' },
 ];
 
 export function ArchitectureView() {
