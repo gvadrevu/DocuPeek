@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import * as path from 'node:path';
 import { buildWebviewHtml, isSafeExternalUrl } from '../utils/webviewHtml';
+import { handlePrintHtml, handleSaveExport } from '../utils/exportActions';
 import type { HostToWebviewMessage, WebviewToHostMessage } from '../types/messages';
 
 export class MarkdownProvider implements vscode.CustomTextEditorProvider {
@@ -94,6 +95,14 @@ export class MarkdownProvider implements vscode.CustomTextEditorProvider {
                 `Blocked unsafe external link: ${msg.url}`
               );
             }
+            break;
+
+          case 'saveExport':
+            await handleSaveExport(document.uri, this.context.extensionUri, msg);
+            break;
+
+          case 'printHtml':
+            await handlePrintHtml(document.uri, this.context.extensionUri, msg);
             break;
 
           case 'showInfo':

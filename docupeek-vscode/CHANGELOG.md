@@ -2,6 +2,18 @@
 
 All notable changes to **DocuPeek** will be documented in this file.
 
+## [1.0.2] — 2026-12-30
+### Fixed
+- **Print** button now works reliably in production VS Code by opening a self-contained print-ready HTML document in your default browser (or launching the native PDF viewer for `.pdf` files), bypassing sandboxed webview `window.print()` restrictions. Remote/Web workspaces fall back to saving the printable HTML file.
+
+### Added
+- **Export ▾** menu across all document formats (100% offline):
+  - **Markdown:** Export to **Word (`.docx`)**, **PDF (`.pdf`)**, **HTML (`.html`)**, and **Print / Save as PDF**.
+  - **Word (`.docx`):** Export to standalone styled **HTML (`.html`)** and **Print / Save as PDF**.
+  - **Excel / CSV:** Export to **CSV (`.csv`)**, **Excel (`.xlsx`)**, **JSON (`.json`)**, and **HTML (`.html`)**, plus **Print**.
+  - **PowerPoint (`.pptx`):** Export **Slides Handout (`.html`)** and **Speaker Notes (`.md`)**, plus **Print**.
+  - **PDF (`.pdf`):** **Extract Plain Text (`.txt`)**, plus native **Print**.
+
 ## [1.0.1] — 2026-12-23
 ### Added
 - Inline split Markdown editor with live debounced preview, `Save *` button, and `Ctrl/Cmd+S` write-back.

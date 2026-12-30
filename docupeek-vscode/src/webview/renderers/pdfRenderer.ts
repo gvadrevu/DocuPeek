@@ -1,5 +1,6 @@
 import * as pdfjsLib from 'pdfjs-dist';
 import type { RendererContext } from './markdownRenderer';
+import { createExportMenu, stripExtension } from '../utils/exportMenu';
 
 export type PdfSource = { url: string } | { data: Uint8Array };
 
@@ -11,9 +12,10 @@ interface SearchHit {
 export async function renderPdf(
   ctx: RendererContext,
   source: PdfSource,
-  workerSrc: string
+  workerSrc: string,
+  fileName = 'document.pdf'
 ): Promise<() => void> {
-  const { container, controls } = ctx;
+  const { container, controls, postToHost } = ctx;
   pdfjsLib.GlobalWorkerOptions.workerSrc = workerSrc;
 
   let pdf: pdfjsLib.PDFDocumentProxy;
@@ -115,6 +117,48 @@ export async function renderPdf(
   const fitPageBtn = makeBtn('Fit Page', fitPage, 'Fit full page');
   const findBtn = makeBtn('Find', openSearch, 'Search document (Ctrl/Cmd+F)');
 
+  const printBtn = makeBtn('Print', () => {
+    postToHost({ type: 'printDocument' });
+  }, 'Open PDF in default system viewer to print');
+
+  const exportMenu = createExportMenu([
+    {
+      label: 'Extract Plain Text',
+      hint: '.txt',
+      onSelect: async () => {
+        const prev = exportMenu.button.textContent;
+        exportMenu.button.textContent = 'Exporting…';
+        exportMenu.button.disabled = true;
+        try {
+          const chunks: string[] = [];
+          for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+            let text = pageTextCache.get(pageNum);
+            if (text === undefined) {
+              const page = await pdf.getPage(pageNum);
+              const content = await page.getTextContent();
+              text = content.items.map((item) => ('str' in item ? item.str : '')).join(' ');
+              pageTextCache.set(pageNum, text);
+            }
+            chunks.push(`--- Page ${pageNum} ---\n${text.trim()}`);
+          }
+          postToHost({
+            type: 'saveExport',
+            defaultFileName: `${stripExtension(fileName)}.txt`,
+            content: chunks.join('\n\n'),
+            mimeLabel: 'Text Files',
+            extension: 'txt',
+          });
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          postToHost({ type: 'showInfo', message: `Text export failed: ${msg}` });
+        } finally {
+          exportMenu.button.textContent = prev;
+          exportMenu.button.disabled = false;
+        }
+      },
+    },
+  ]);
+
   controls.append(
     thumbToggle,
     prevPageBtn,
@@ -126,7 +170,9 @@ export async function renderPdf(
     zoomInBtn,
     fitWidthBtn,
     fitPageBtn,
-    findBtn
+    findBtn,
+    printBtn,
+    exportMenu.button
   );
 
   const pageElements = new Map<number, HTMLElement>();
@@ -473,6 +519,7 @@ export async function renderPdf(
     pageObserver?.disconnect();
     thumbObserver?.disconnect();
     window.removeEventListener('keydown', onKeyDown);
+    exportMenu.dispose();
     void pdf.destroy();
   };
 }

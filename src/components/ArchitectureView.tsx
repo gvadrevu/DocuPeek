@@ -4,42 +4,42 @@ const FORMATS = [
   {
     format: 'Markdown',
     ext: '.md, .markdown',
-    stack: 'markdown-it · highlight.js · mermaid 13 · katex · DOMPurify',
-    notes: 'Word-style paper view, inline split editor with Save/Ctrl+S, callouts, task lists, collapsible outline, diagrams, math, print.',
+    stack: 'markdown-it · highlight.js · mermaid 13 · katex · docx · jspdf',
+    notes: 'Word-style paper view, inline split editor with Save/Ctrl+S, callouts, task lists, diagrams, browser Print, Export to Word (.docx), PDF (.pdf), & HTML.',
   },
   {
     format: 'PDF',
     ext: '.pdf',
     stack: 'pdfjs-dist (local worker)',
-    notes: 'IntersectionObserver lazy page & thumbnail rendering, render cancellation, selectable text layer, zoom/fit, on-demand Ctrl/Cmd+F search, >5 MB URI streaming.',
+    notes: 'Lazy page & thumbnail rendering, render cancellation, selectable text layer, zoom/fit, on-demand search, system Print, Export plain text (.txt).',
   },
   {
     format: 'Excel / CSV',
     ext: '.xlsx, .xls, .csv',
     stack: 'xlsx (SheetJS)',
-    notes: 'Editable formula bar & double-click cell editing, Save/Ctrl+S write-back, sheet tabs, sticky headers, sorting, filtering, virtual scrolling, CSV export.',
+    notes: 'Editable formula bar & double-click editing, Save/Ctrl+S write-back, tabs, sticky headers, sorting, filtering, browser Print, Export CSV/XLSX/JSON/HTML.',
   },
   {
     format: 'Word',
     ext: '.docx',
     stack: 'docx-preview · DOMPurify',
-    notes: 'Styled paper pages preserving tables, images, headers/footers, zoom, print, HTML export.',
+    notes: 'Styled paper pages preserving tables, images, headers/footers, zoom, browser Print / Save as PDF, Export standalone HTML.',
   },
   {
     format: 'PowerPoint',
     ext: '.pptx',
     stack: 'jszip + XML DOMParser',
-    notes: 'Theme colors, luminance tints, layout/master backgrounds, gradients, borders, shapes, rotation, bullets/lists, speaker notes, fullscreen present mode.',
+    notes: 'Theme colors, luminance tints, master/layout backgrounds, gradients, shapes, rotation, bullets/lists, notes, browser Print handout, Export HTML & Notes (.md).',
   },
 ];
 
 const ARTIFACTS = [
   { name: 'docupeek-vscode/assets/icon.png', role: 'Extension icon (256×256 PNG)', size: '57.1 KB' },
-  { name: 'dist/extension.js', role: 'Node 20 CJS host bundle', size: '8.8 KB' },
-  { name: 'dist/webview/main.js', role: 'Offline browser webview bundle', size: '4.96 MB' },
-  { name: 'dist/webview/styles.css', role: 'Theme-aware webview styles', size: '17.2 KB' },
+  { name: 'dist/extension.js', role: 'Node 20 CJS host bundle', size: '11.5 KB' },
+  { name: 'dist/webview/main.js', role: 'Offline browser webview bundle', size: '6.05 MB' },
+  { name: 'dist/webview/styles.css', role: 'Theme-aware webview styles', size: '17.8 KB' },
   { name: 'dist/pdf.worker.min.mjs', role: 'Bundled PDF.js worker', size: '1.31 MB' },
-  { name: 'docupeek-1.0.1.vsix', role: 'Packaged extension (75 files)', size: '2.96 MB' },
+  { name: 'docupeek-1.0.2.vsix', role: 'Packaged extension (75 files)', size: '3.29 MB' },
 ];
 
 export function ArchitectureView() {

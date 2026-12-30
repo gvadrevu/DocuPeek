@@ -1,5 +1,11 @@
 import JSZip from 'jszip';
 import type { RendererContext } from './markdownRenderer';
+import {
+  buildStandalonePrintHtml,
+  createExportMenu,
+  escapeHtmlText,
+  stripExtension,
+} from '../utils/exportMenu';
 
 interface SlideTransform {
   xPct: number;
@@ -286,9 +292,10 @@ async function readBackgroundFromXml(
 
 export async function renderPptx(
   ctx: RendererContext,
-  data: Uint8Array
+  data: Uint8Array,
+  fileName = 'presentation.pptx'
 ): Promise<() => void> {
-  const { container, controls } = ctx;
+  const { container, controls, postToHost } = ctx;
 
   let zip: JSZip;
   try {
@@ -718,7 +725,92 @@ export async function renderPptx(
       void stageWrap.requestFullscreen?.();
     }
   });
-  controls.append(prevBtn, counterEl, nextBtn, notesBtn, presentBtn);
+  const buildSlidesHtml = (autoPrint: boolean) => {
+    const sections = slides
+      .map((slide, idx) => {
+        const temp = document.createElement('div');
+        temp.className = 'dp-export-slide';
+        temp.style.aspectRatio = String(aspectRatio);
+        populateSlideDom(temp, slide, false);
+        const notesHtml = slide.notes
+          ? `<div class="dp-export-notes"><strong>Speaker Notes:</strong> ${escapeHtmlText(slide.notes)}</div>`
+          : '';
+        return `<section class="dp-export-slide-card">
+          <div class="dp-export-slide-header">Slide ${idx + 1} — ${escapeHtmlText(slide.title)}</div>
+          ${temp.outerHTML}
+          ${notesHtml}
+        </section>`;
+      })
+      .join('\n');
+
+    return buildStandalonePrintHtml({
+      title: fileName,
+      bodyHtml: `<main class="dp-slides-export">${sections}</main>`,
+      extraCss: `
+        @page { size: landscape; margin: 12mm; }
+        .dp-slides-export { max-width: 960px; margin: 24px auto; display: flex; flex-direction: column; gap: 24px; padding: 0 16px; }
+        .dp-export-slide-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 14px; page-break-inside: avoid; page-break-after: always; }
+        .dp-export-slide-card:last-child { page-break-after: auto; }
+        .dp-export-slide-header { font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 8px; }
+        .dp-export-slide { position: relative; width: 100%; overflow: hidden; border: 1px solid #e2e8f0; border-radius: 3px; }
+        .dp-slide-el { position: absolute; overflow: hidden; padding: 2px 4px; }
+        .dp-slide-text p { margin: 0 0 0.25em; line-height: 1.25; }
+        .dp-slide-image img { width: 100%; height: 100%; object-fit: contain; }
+        .dp-slide-table { border-collapse: collapse; width: 100%; height: 100%; font-size: 12px; }
+        .dp-slide-table th, .dp-slide-table td { border: 1px solid #cbd5e1; padding: 4px 6px; }
+        .dp-slide-table th { background: #f1f5f9; font-weight: 700; }
+        .dp-export-notes { margin-top: 10px; padding: 8px 10px; background: #f8fafc; border-left: 3px solid #0284c7; font-size: 12px; white-space: pre-wrap; color: #334155; }
+      `,
+      autoPrint,
+    });
+  };
+
+  const printBtn = makeBtn('Print', () => {
+    postToHost({
+      type: 'printHtml',
+      title: fileName,
+      html: buildSlidesHtml(true),
+    });
+  });
+  printBtn.title = 'Open printable slide handout in your browser';
+
+  const exportMenu = createExportMenu([
+    {
+      label: 'Slides Handout',
+      hint: '.html',
+      onSelect: () => {
+        postToHost({
+          type: 'saveExport',
+          defaultFileName: `${stripExtension(fileName)}-handout.html`,
+          content: buildSlidesHtml(false),
+          mimeLabel: 'HTML Files',
+          extension: 'html',
+        });
+      },
+    },
+    {
+      label: 'Speaker Notes',
+      hint: '.md',
+      onSelect: () => {
+        const md = [
+          `# ${stripExtension(fileName)} — Speaker Notes`,
+          '',
+          ...slides.map(
+            (s, i) => `## Slide ${i + 1}: ${s.title}\n\n${s.notes || '_No speaker notes._'}\n`
+          ),
+        ].join('\n');
+        postToHost({
+          type: 'saveExport',
+          defaultFileName: `${stripExtension(fileName)}-notes.md`,
+          content: md,
+          mimeLabel: 'Markdown Files',
+          extension: 'md',
+        });
+      },
+    },
+  ]);
+
+  controls.append(prevBtn, counterEl, nextBtn, notesBtn, presentBtn, printBtn, exportMenu.button);
 
   // Thumbnails
   const thumbBtns: HTMLButtonElement[] = [];
@@ -763,6 +855,7 @@ export async function renderPptx(
 
   return () => {
     window.removeEventListener('keydown', onKeyDown);
+    exportMenu.dispose();
   };
 }
 

@@ -1,6 +1,11 @@
 import { renderAsync } from 'docx-preview';
 import DOMPurify from 'dompurify';
 import type { RendererContext } from './markdownRenderer';
+import {
+  buildStandalonePrintHtml,
+  createExportMenu,
+  stripExtension,
+} from '../utils/exportMenu';
 
 export async function renderDocx(
   ctx: RendererContext,
@@ -62,7 +67,24 @@ export async function renderDocx(
     }
   });
 
-  // Toolbar controls: zoom, print, export HTML
+  const buildDocxStandaloneHtml = (autoPrint: boolean) =>
+    buildStandalonePrintHtml({
+      title: fileName,
+      bodyHtml: `<main class="dp-docx-export-stage">${stage.innerHTML}</main>`,
+      extraCss: `
+        .dp-docx-export-stage { display: flex; flex-direction: column; align-items: center; padding: 24px 0; }
+        .dp-docx-wrapper { background: transparent !important; padding: 0 !important; }
+        section.dp-docx { box-shadow: 0 4px 18px rgba(0,0,0,0.16); margin-bottom: 24px; background: #fff; color: #111827; }
+        @media print {
+          .dp-docx-export-stage { padding: 0 !important; display: block !important; }
+          section.dp-docx { box-shadow: none !important; margin: 0 !important; page-break-after: always; }
+          section.dp-docx:last-child { page-break-after: auto; }
+        }
+      `,
+      autoPrint,
+    });
+
+  // Toolbar controls: zoom, print (system browser), export menu
   let zoom = 100;
   controls.innerHTML = '';
 
@@ -89,29 +111,45 @@ export async function renderDocx(
   zoomOutBtn.addEventListener('click', () => applyZoom(zoom - 10));
   zoomInBtn.addEventListener('click', () => applyZoom(zoom + 10));
 
+  const openPrintPreview = () => {
+    postToHost({
+      type: 'printHtml',
+      title: fileName,
+      html: buildDocxStandaloneHtml(true),
+    });
+  };
+
   const printBtn = document.createElement('button');
   printBtn.type = 'button';
   printBtn.className = 'dp-btn';
   printBtn.textContent = 'Print';
-  printBtn.addEventListener('click', () => window.print());
+  printBtn.title = 'Open print-ready preview in your browser (supports Save as PDF)';
+  printBtn.addEventListener('click', openPrintPreview);
 
-  const exportBtn = document.createElement('button');
-  exportBtn.type = 'button';
-  exportBtn.className = 'dp-btn';
-  exportBtn.textContent = 'Export HTML';
-  exportBtn.addEventListener('click', () => {
-    const stem = fileName.replace(/\.[^.]+$/, '');
-    const standaloneHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8" /><title>${DOMPurify.sanitize(fileName)}</title></head><body>${stage.innerHTML}</body></html>`;
-    postToHost({
-      type: 'saveExport',
-      defaultFileName: `${stem}.html`,
-      content: standaloneHtml,
-      mimeLabel: 'HTML Files',
-      extension: 'html',
-    });
-  });
+  const exportMenu = createExportMenu([
+    {
+      label: 'HTML Document',
+      hint: '.html',
+      onSelect: () => {
+        postToHost({
+          type: 'saveExport',
+          defaultFileName: `${stripExtension(fileName)}.html`,
+          content: buildDocxStandaloneHtml(false),
+          mimeLabel: 'HTML Files',
+          extension: 'html',
+        });
+      },
+    },
+    {
+      label: 'Print / Save as PDF',
+      hint: 'Browser',
+      onSelect: openPrintPreview,
+    },
+  ]);
 
-  controls.append(zoomOutBtn, zoomLabel, zoomInBtn, printBtn, exportBtn);
+  controls.append(zoomOutBtn, zoomLabel, zoomInBtn, printBtn, exportMenu.button);
 
-  return () => {};
+  return () => {
+    exportMenu.dispose();
+  };
 }

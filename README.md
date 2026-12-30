@@ -16,11 +16,11 @@ Preview **Markdown (`.md`)**, **PDF (`.pdf`)**, **Excel / Spreadsheets (`.xlsx`,
 
 | Format | Extensions | Key Capabilities |
 | :--- | :--- | :--- |
-| **Markdown** | `.md`, `.markdown` | Word-style paper view (or dark sheet), inline split editor with live preview & `Save`/`Ctrl+S`, callouts, task lists, Mermaid 13 diagrams (Source toggle & Copy SVG), KaTeX math, collapsible Outline, print |
-| **PDF** | `.pdf` | Lazy `IntersectionObserver` page & thumbnail rendering, crisp canvas + selectable text layer, zoom (`-` / `+` / Fit), page navigation, on-demand `Ctrl/Cmd+F` search, >5 MB URI streaming |
-| **Spreadsheets** | `.xlsx`, `.xls`, `.csv` | Multi-sheet tabs, editable formula bar & double-click inline cell editing, `Save`/`Ctrl+S` write-back, sticky headers & row numbers, sortable columns, live search/filter bar, virtual scrolling, CSV export |
-| **Word** | `.docx` | Faithful layout rendering with tables, images, headers/footers, and page breaks inside a styled page stage, zoom controls, print & HTML export |
-| **PowerPoint** | `.pptx` | Theme colors & luminance tints, layout/master backgrounds, gradients, borders, shapes, rotation, bullets/lists, thumbnail strip, keyboard navigation (`←` / `→`), speaker notes drawer, fullscreen presentation mode |
+| **Markdown** | `.md`, `.markdown` | Word-style paper view (or dark sheet), inline split editor with live preview & `Save`/`Ctrl+S`, callouts, task lists, Mermaid 13 diagrams, KaTeX math, Outline, browser **Print**, **Export** to Word (`.docx`), PDF (`.pdf`), & HTML |
+| **PDF** | `.pdf` | Lazy `IntersectionObserver` page & thumbnail rendering, selectable text layer, zoom (`-` / `+` / Fit), on-demand `Ctrl/Cmd+F` search, >5 MB streaming, native **Print**, **Export** plain text (`.txt`) |
+| **Spreadsheets** | `.xlsx`, `.xls`, `.csv` | Multi-sheet tabs, editable formula bar & double-click inline cell editing, `Save`/`Ctrl+S` write-back, sticky headers, sorting, filtering, virtual scrolling, **Print**, **Export** CSV / XLSX / JSON / HTML |
+| **Word** | `.docx` | Faithful layout rendering with tables, images, headers/footers, and page breaks, zoom controls, browser **Print / Save as PDF**, **Export** standalone HTML |
+| **PowerPoint** | `.pptx` | Theme colors & luminance tints, layout/master backgrounds, gradients, shapes, rotation, bullets/lists, thumbnails, keyboard navigation (`←` / `→`), speaker notes, present mode, **Print** handout, **Export** HTML & Notes (`.md`) |
 
 ---
 

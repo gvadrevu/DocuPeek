@@ -168,6 +168,21 @@ export function MarkdownDocumentViewer({ content, fileName }: MarkdownDocumentVi
     URL.revokeObjectURL(url);
   };
 
+  const handleExportHtml = () => {
+    const root = articleRef.current;
+    if (!root) return;
+    const clone = root.cloneNode(true) as HTMLElement;
+    clone.querySelectorAll('.wb-mini-btn, .wb-diagram-raw, .wb-no-print').forEach((n) => n.remove());
+    const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8" /><title>${escapeHtml(fileName)}</title><style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:820px;margin:32px auto;padding:0 24px;line-height:1.7;color:#1e293b}h1,h2{border-bottom:1px solid #e2e8f0;padding-bottom:.25em}table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd5e1;padding:8px 10px;text-align:left}th{background:#f1f5f9}blockquote{margin:1em 0;padding:10px 14px;border:1px solid #e2e8f0;border-left:4px solid #64748b;background:#f8fafc;border-radius:6px}.wb-code-wrap{border:1px solid #cbd5e1;border-radius:6px;overflow:hidden;background:#f8fafc}.wb-code-header{padding:5px 12px;background:#e2e8f0;font-size:11px;font-weight:600}.wb-code-wrap pre{margin:0;padding:12px;overflow-x:auto}.wb-diagram-card{border:1px solid #cbd5e1;border-radius:6px;overflow:hidden;margin:1.2em 0}.wb-diagram-header{padding:6px 12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:11px;font-weight:600}.wb-diagram-stage{padding:16px;display:flex;justify-content:center}.wb-diagram-stage svg{max-width:100%;height:auto}</style></head><body>${clone.innerHTML}</body></html>`;
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${fileName.replace(/\.[^.]+$/, '') || 'document'}.html`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const parsed = useMemo(() => {
     const toc: TocItem[] = [];
     const usedIds = new Map<string, number>();
@@ -454,6 +469,15 @@ export function MarkdownDocumentViewer({ content, fileName }: MarkdownDocumentVi
               <Plus className="w-3 h-3" />
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={handleExportHtml}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Export HTML
+          </button>
 
           <button
             type="button"

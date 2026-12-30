@@ -4,6 +4,16 @@ import DOMPurify from 'dompurify';
 import katex from 'katex';
 import mermaid from 'mermaid';
 import type { WebviewToHostMessage } from '../../types/messages';
+import {
+  bytesToBase64,
+  createExportMenu,
+  stripExtension,
+} from '../utils/exportMenu';
+import {
+  buildMarkdownStandaloneHtml,
+  exportMarkdownToDocx,
+  exportMarkdownToPdf,
+} from '../utils/markdownExport';
 
 export interface RendererContext {
   container: HTMLElement;
@@ -160,9 +170,11 @@ function computeDocStats(text: string, headingCount: number, diagramCount: numbe
 export async function renderMarkdown(
   ctx: RendererContext,
   text: string,
-  baseUri?: string
+  baseUri?: string,
+  fileName = 'document.md'
 ): Promise<() => void> {
   const { container, controls, postToHost, isDarkTheme } = ctx;
+  const docStem = stripExtension(fileName);
 
   // Preserve previous scroll, TOC, Paper mode, and Split-Edit mode across live edits
   const prevMain = container.querySelector<HTMLElement>('.dp-md-main');
@@ -623,13 +635,116 @@ export async function renderMarkdown(
   zoomOutBtn.addEventListener('click', () => applyZoom(zoom - 10));
   zoomInBtn.addEventListener('click', () => applyZoom(zoom + 10));
 
+  const openPrintPreview = () => {
+    const html = buildMarkdownStandaloneHtml(fileName, article, metaBar.textContent ?? '', true);
+    postToHost({
+      type: 'printHtml',
+      title: fileName,
+      html,
+      inlineHljs: true,
+      inlineKatex: true,
+    });
+  };
+
   const printBtn = document.createElement('button');
   printBtn.type = 'button';
   printBtn.className = 'dp-btn';
   printBtn.textContent = 'Print';
-  printBtn.addEventListener('click', () => window.print());
+  printBtn.title = 'Open print-ready preview in your browser (supports Save as PDF)';
+  printBtn.addEventListener('click', openPrintPreview);
 
-  controls.append(editBtn, saveBtn, tocBtn, paperBtn, zoomOutBtn, zoomReadout, zoomInBtn, printBtn);
+  const exportMenu = createExportMenu([
+    {
+      label: 'Word Document',
+      hint: '.docx',
+      onSelect: async () => {
+        const prev = exportMenu.button.textContent;
+        exportMenu.button.textContent = 'Exporting…';
+        exportMenu.button.disabled = true;
+        try {
+          const bytes = await exportMarkdownToDocx(article, docStem);
+          postToHost({
+            type: 'saveExport',
+            defaultFileName: `${docStem}.docx`,
+            content: bytesToBase64(bytes),
+            mimeLabel: 'Word Documents',
+            extension: 'docx',
+            encoding: 'base64',
+          });
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          postToHost({ type: 'showInfo', message: `Word export failed: ${msg}` });
+        } finally {
+          exportMenu.button.textContent = prev;
+          exportMenu.button.disabled = false;
+        }
+      },
+    },
+    {
+      label: 'PDF Document',
+      hint: '.pdf',
+      onSelect: async () => {
+        const prev = exportMenu.button.textContent;
+        exportMenu.button.textContent = 'Exporting…';
+        exportMenu.button.disabled = true;
+        try {
+          const bytes = await exportMarkdownToPdf(article, docStem);
+          postToHost({
+            type: 'saveExport',
+            defaultFileName: `${docStem}.pdf`,
+            content: bytesToBase64(bytes),
+            mimeLabel: 'PDF Documents',
+            extension: 'pdf',
+            encoding: 'base64',
+          });
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          postToHost({ type: 'showInfo', message: `PDF export failed: ${msg}` });
+        } finally {
+          exportMenu.button.textContent = prev;
+          exportMenu.button.disabled = false;
+        }
+      },
+    },
+    {
+      label: 'HTML Document',
+      hint: '.html',
+      onSelect: () => {
+        const html = buildMarkdownStandaloneHtml(
+          fileName,
+          article,
+          metaBar.textContent ?? '',
+          false
+        );
+        postToHost({
+          type: 'saveExport',
+          defaultFileName: `${docStem}.html`,
+          content: html,
+          mimeLabel: 'HTML Files',
+          extension: 'html',
+          inlineHljs: true,
+          inlineKatex: true,
+        });
+      },
+    },
+    {
+      label: 'Print / Save as PDF',
+      hint: 'Browser',
+      onSelect: openPrintPreview,
+    },
+  ]);
+
+  controls.append(
+    editBtn,
+    saveBtn,
+    tocBtn,
+    paperBtn,
+    zoomOutBtn,
+    zoomReadout,
+    zoomInBtn,
+    printBtn,
+    exportMenu.button
+  );
 
   await renderPreview(currentText, true);
   tocBtn.textContent = tocOpen ? 'Hide Outline' : 'Outline';
@@ -640,6 +755,7 @@ export async function renderMarkdown(
     diagramRenderToken++;
     window.clearTimeout(previewTimer);
     window.removeEventListener('keydown', onKeyDown);
+    exportMenu.dispose();
   };
 }
 

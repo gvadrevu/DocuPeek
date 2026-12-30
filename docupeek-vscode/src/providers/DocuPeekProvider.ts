@@ -1,6 +1,11 @@
 import * as vscode from 'vscode';
 import * as path from 'node:path';
 import { buildWebviewHtml, getFileExtension, isSafeExternalUrl } from '../utils/webviewHtml';
+import {
+  handlePrintDocument,
+  handlePrintHtml,
+  handleSaveExport,
+} from '../utils/exportActions';
 import type { HostToWebviewMessage, WebviewToHostMessage } from '../types/messages';
 
 const LARGE_PDF_THRESHOLD_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -146,7 +151,15 @@ export class DocuPeekProvider implements vscode.CustomReadonlyEditorProvider {
             break;
 
           case 'saveExport':
-            await this.handleSaveExport(document.uri, msg);
+            await handleSaveExport(document.uri, this.context.extensionUri, msg);
+            break;
+
+          case 'printHtml':
+            await handlePrintHtml(document.uri, this.context.extensionUri, msg);
+            break;
+
+          case 'printDocument':
+            await handlePrintDocument(document.uri);
             break;
 
           case 'showInfo':
@@ -167,30 +180,5 @@ export class DocuPeekProvider implements vscode.CustomReadonlyEditorProvider {
       msgDisposable.dispose();
       watcher.dispose();
     });
-  }
-
-  private async handleSaveExport(
-    sourceUri: vscode.Uri,
-    msg: Extract<WebviewToHostMessage, { type: 'saveExport' }>
-  ): Promise<void> {
-    const defaultUri = vscode.Uri.joinPath(
-      vscode.Uri.joinPath(sourceUri, '..'),
-      msg.defaultFileName
-    );
-    const targetUri = await vscode.window.showSaveDialog({
-      defaultUri,
-      filters: {
-        [msg.mimeLabel]: [msg.extension.replace(/^\./, '')],
-      },
-    });
-    if (!targetUri) return;
-
-    await vscode.workspace.fs.writeFile(
-      targetUri,
-      Buffer.from(msg.content, 'utf8')
-    );
-    void vscode.window.showInformationMessage(
-      `Exported ${path.posix.basename(targetUri.path)}`
-    );
   }
 }

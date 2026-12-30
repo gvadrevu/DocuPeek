@@ -1,5 +1,12 @@
 import * as XLSX from 'xlsx';
 import type { RendererContext } from './markdownRenderer';
+import {
+  buildStandalonePrintHtml,
+  bytesToBase64 as encodeBytesBase64,
+  createExportMenu,
+  escapeHtmlText,
+  stripExtension,
+} from '../utils/exportMenu';
 
 const ROW_HEIGHT = 30;
 const OVERSCAN_ROWS = 12;
@@ -134,23 +141,107 @@ export function renderExcel(
   };
   saveBtn.addEventListener('click', saveWorkbook);
 
-  const exportBtn = document.createElement('button');
-  exportBtn.type = 'button';
-  exportBtn.className = 'dp-btn';
-  exportBtn.textContent = 'Export CSV';
-  exportBtn.addEventListener('click', () => {
-    const csv = XLSX.utils.sheet_to_csv(activeWorksheet);
-    const stem = fileName.replace(/\.[^.]+$/, '');
+  const buildSheetHtml = (autoPrint: boolean) => {
+    const rawHtml = XLSX.utils.sheet_to_html(activeWorksheet, {
+      id: 'dp-xlsx-print-table',
+      editable: false,
+    });
+    const tableMatch = rawHtml.match(/<table[\s\S]*<\/table>/i);
+    const tableHtml = tableMatch ? tableMatch[0] : rawHtml;
+    const title = `${fileName} — ${activeSheetName}`;
+    return buildStandalonePrintHtml({
+      title,
+      bodyHtml: `<main class="dp-print-sheet">
+        <div class="dp-sheet-title">${escapeHtmlText(title)}</div>
+        <div class="dp-sheet-wrap">${tableHtml}</div>
+      </main>`,
+      extraCss: `
+        @page { size: landscape; margin: 12mm; }
+        .dp-print-sheet { margin: 20px auto; padding: 20px 24px; background: #fff; max-width: 1120px; border-radius: 6px; box-shadow: 0 4px 16px rgba(15,23,42,0.1); }
+        .dp-sheet-title { font-size: 14px; font-weight: 700; margin-bottom: 12px; color: #0f172a; }
+        .dp-sheet-wrap { overflow-x: auto; }
+        table { border-collapse: collapse; width: 100%; font-size: 11px; }
+        td, th { border: 1px solid #cbd5e1; padding: 5px 8px; text-align: left; white-space: nowrap; }
+        tr:first-child td { background: #f1f5f9; font-weight: 700; color: #0f172a; }
+        tr:nth-child(even) td { background: #f8fafc; }
+      `,
+      autoPrint,
+    });
+  };
+
+  const printBtn = document.createElement('button');
+  printBtn.type = 'button';
+  printBtn.className = 'dp-btn';
+  printBtn.textContent = 'Print';
+  printBtn.title = 'Open printable spreadsheet in your browser';
+  printBtn.addEventListener('click', () => {
     postToHost({
-      type: 'saveExport',
-      defaultFileName: `${stem}-${activeSheetName}.csv`,
-      content: csv,
-      mimeLabel: 'CSV Files',
-      extension: 'csv',
+      type: 'printHtml',
+      title: `${fileName} — ${activeSheetName}`,
+      html: buildSheetHtml(true),
     });
   });
 
-  controls.append(searchInput, metaEl, saveBtn, exportBtn);
+  const exportMenu = createExportMenu([
+    {
+      label: 'CSV (Active Sheet)',
+      hint: '.csv',
+      onSelect: () => {
+        const csv = XLSX.utils.sheet_to_csv(activeWorksheet);
+        postToHost({
+          type: 'saveExport',
+          defaultFileName: `${stripExtension(fileName)}-${activeSheetName}.csv`,
+          content: csv,
+          mimeLabel: 'CSV Files',
+          extension: 'csv',
+        });
+      },
+    },
+    {
+      label: 'Excel Workbook',
+      hint: '.xlsx',
+      onSelect: () => {
+        const out = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
+        postToHost({
+          type: 'saveExport',
+          defaultFileName: `${stripExtension(fileName)}.xlsx`,
+          content: encodeBytesBase64(new Uint8Array(out)),
+          mimeLabel: 'Excel Workbooks',
+          extension: 'xlsx',
+          encoding: 'base64',
+        });
+      },
+    },
+    {
+      label: 'JSON (Active Sheet)',
+      hint: '.json',
+      onSelect: () => {
+        const rows = XLSX.utils.sheet_to_json(activeWorksheet, { defval: '' });
+        postToHost({
+          type: 'saveExport',
+          defaultFileName: `${stripExtension(fileName)}-${activeSheetName}.json`,
+          content: JSON.stringify(rows, null, 2),
+          mimeLabel: 'JSON Files',
+          extension: 'json',
+        });
+      },
+    },
+    {
+      label: 'HTML Table',
+      hint: '.html',
+      onSelect: () => {
+        postToHost({
+          type: 'saveExport',
+          defaultFileName: `${stripExtension(fileName)}-${activeSheetName}.html`,
+          content: buildSheetHtml(false),
+          mimeLabel: 'HTML Files',
+          extension: 'html',
+        });
+      },
+    },
+  ]);
+
+  controls.append(searchInput, metaEl, saveBtn, printBtn, exportMenu.button);
 
   function markDirty() {
     dirty = true;
@@ -479,5 +570,6 @@ export function renderExcel(
     scroller.removeEventListener('scroll', onScroll);
     window.removeEventListener('resize', onScroll);
     window.removeEventListener('keydown', onKeyDown);
+    exportMenu.dispose();
   };
 }

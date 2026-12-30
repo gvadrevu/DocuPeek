@@ -48,5 +48,16 @@ export type WebviewToHostMessage =
       content: string;
       mimeLabel: string;
       extension: string;
+      encoding?: 'utf8' | 'base64';
+      inlineHljs?: boolean;
+      inlineKatex?: boolean;
     }
+  | {
+      type: 'printHtml';
+      title: string;
+      html: string;
+      inlineHljs?: boolean;
+      inlineKatex?: boolean;
+    }
+  | { type: 'printDocument' }
   | { type: 'showInfo'; message: string };

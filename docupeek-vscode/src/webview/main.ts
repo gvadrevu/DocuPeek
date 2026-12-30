@@ -191,7 +191,12 @@ window.addEventListener('message', async (event: MessageEvent<HostToWebviewMessa
     switch (format) {
       case 'md':
       case 'markdown':
-        cleanupActiveRenderer = await renderMarkdown(ctx, msg.text ?? '', msg.baseUri);
+        cleanupActiveRenderer = await renderMarkdown(
+          ctx,
+          msg.text ?? '',
+          msg.baseUri,
+          msg.fileName
+        );
         break;
 
       case 'pdf': {
@@ -199,7 +204,7 @@ window.addEventListener('message', async (event: MessageEvent<HostToWebviewMessa
         const source = msg.fileUri
           ? { url: msg.fileUri }
           : { data: base64ToUint8Array(msg.data ?? '') };
-        cleanupActiveRenderer = await renderPdf(ctx, source, workerSrc);
+        cleanupActiveRenderer = await renderPdf(ctx, source, workerSrc, msg.fileName);
         break;
       }
 
@@ -224,7 +229,8 @@ window.addEventListener('message', async (event: MessageEvent<HostToWebviewMessa
       case 'pptx':
         cleanupActiveRenderer = await renderPptx(
           ctx,
-          base64ToUint8Array(msg.data ?? '')
+          base64ToUint8Array(msg.data ?? ''),
+          msg.fileName
         );
         break;
 
